@@ -45,12 +45,16 @@ class LoanDetailScreen extends StatelessWidget {
         switch (c.estadoPrestamo) {
           case 'vencido':   headerColor = const Color(0xFFE65100); break;
           case 'expirado':  headerColor = const Color(0xFFB71C1C); break;
+          case 'anulado':   headerColor = const Color(0xFF6A1B9A); break;
           case 'cancelado': headerColor = ColorsApp.purpleText;    break;
+          case 'pagado':    headerColor = const Color(0xFF1B5E20); break;
           case 'al_dia':    headerColor = const Color(0xFF2E7D32); break;
           default:          headerColor = ColorsApp.blueNavy;
         }
         final isAdmin   = Get.find<SessionController>().isAdmin;
-        final cancelado = c.estadoPrestamo == 'cancelado';
+        final cancelado = c.estadoPrestamo == 'cancelado' ||
+                          c.estadoPrestamo == 'pagado'    ||
+                          c.estadoPrestamo == 'anulado';
         return AppBar(
           backgroundColor: headerColor, elevation: 0,
           toolbarHeight: r.hp(7),
@@ -97,11 +101,15 @@ class LoanDetailScreen extends StatelessWidget {
         border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
       ),
       child: Column(children: [
-        _summaryRow(r, Icons.attach_money,         'Monto total',     'S/ ${c.prestamo.monto.toStringAsFixed(2)}'),
+        _summaryRow(r, Icons.attach_money,                    'Capital prestado',  'S/ ${c.prestamo.monto.toStringAsFixed(2)}'),
         _divider(),
-        _summaryRow(r, Icons.calendar_month,       'Monto por cuota', 'S/ ${c.prestamo.montoCuota.toStringAsFixed(2)}'),
+        _summaryRow(r, Icons.percent,                         'Interés (20%)',     'S/ ${c.prestamo.montoInteres.toStringAsFixed(2)}'),
         _divider(),
-        _summaryRow(r, Icons.repeat_outlined,      'Frecuencia',      c.prestamo.frecuenciaLabel),
+        _summaryRow(r, Icons.account_balance_wallet_outlined, 'Total a pagar',     'S/ ${(c.prestamo.monto + c.prestamo.montoInteres).toStringAsFixed(2)}'),
+        _divider(),
+        _summaryRow(r, Icons.calendar_month,                  'Monto por cuota',  'S/ ${c.prestamo.montoCuota.toStringAsFixed(2)}'),
+        _divider(),
+        _summaryRow(r, Icons.repeat_outlined,                 'Frecuencia',        c.prestamo.frecuenciaLabel),
         _divider(),
         _summaryRow(r, Icons.date_range_outlined,  'Inicio',         c.prestamo.fechaInicio),
         _divider(),
@@ -339,7 +347,10 @@ class LoanDetailScreen extends StatelessWidget {
         estadoLabel = 'Pendiente';
     }
 
-    final isPagable = cuota.estado != 'pagada' && c.estadoPrestamo != 'cancelado';
+    final isPagable = cuota.estado != 'pagada' &&
+        c.estadoPrestamo != 'cancelado' &&
+        c.estadoPrestamo != 'pagado' &&
+        c.estadoPrestamo != 'anulado';
 
     return Column(children: [
       InkWell(

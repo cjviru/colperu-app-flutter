@@ -11,8 +11,9 @@ class EmployeeReadDeleteController extends GetxController {
   final errorMsg    = ''.obs;
 
   // ── Datos reactivos ────────────────────────────────────────────────────────
-  final employees = <Employee>[].obs;
-  final search    = ''.obs;
+  final employees   = <Employee>[].obs;
+  final search      = ''.obs;
+  final filterCargo = 'todos'.obs;
 
   @override
   void onInit() {
@@ -35,17 +36,22 @@ class EmployeeReadDeleteController extends GetxController {
 
   // ── Lista filtrada ─────────────────────────────────────────────────────────
   List<Employee> get filtered {
-    final q = search.value.toLowerCase();
-    if (q.isEmpty) return employees;
-    return employees.where((e) =>
-      e.nombreCompleto.toLowerCase().contains(q) ||
-      e.dni.contains(q) ||
-      e.telefono.contains(q) ||
-      e.cargo.toLowerCase().contains(q),
-    ).toList();
+    final q     = search.value.toLowerCase();
+    final cargo = filterCargo.value;
+    return employees.where((e) {
+      final matchCargo = cargo == 'todos' ||
+          e.cargo.toLowerCase() == cargo.toLowerCase();
+      final matchSearch = q.isEmpty ||
+          e.nombreCompleto.toLowerCase().contains(q) ||
+          e.dni.contains(q) ||
+          e.telefono.contains(q) ||
+          e.cargo.toLowerCase().contains(q);
+      return matchCargo && matchSearch;
+    }).toList();
   }
 
   void setSearch(String value) => search.value = value;
+  void setCargoFilter(String value) => filterCargo.value = value;
 
   // ── CRUD ───────────────────────────────────────────────────────────────────
   Future<String?> delete(String id) async {

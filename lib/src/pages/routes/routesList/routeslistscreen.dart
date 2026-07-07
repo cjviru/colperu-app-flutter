@@ -210,7 +210,7 @@ class RoutesListScreen extends StatelessWidget {
           // ── Cabecera con gradiente ──────────────────────────────────────
           Container(
             padding: EdgeInsets.only(
-                top: r.hp(1.6), bottom: r.hp(1.6), left: r.wp(0), right: r.wp(4)),
+                top: r.hp(1), bottom: r.hp(1), left: r.wp(0), right: r.wp(4)),
             decoration: BoxDecoration(
               gradient: ruta.activa
                   ? LinearGradient(

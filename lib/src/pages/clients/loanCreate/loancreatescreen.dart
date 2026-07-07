@@ -29,27 +29,7 @@ class LoanCreateScreen extends StatelessWidget {
               _sectionLabel(r, 'Datos del préstamo'),
               SizedBox(height: r.hp(1.2)),
               _card(r, children: [
-                _field(r,
-                  controller: c.montoCtrl,
-                  label: 'Monto total',
-                  hint: 'Ingrese el monto total del préstamo',
-                  icon: Icons.attach_money_outlined,
-                  prefixIconOverride: Center(
-                    widthFactor: 1,
-                    child: Text('S/',
-                        style: TextStyle(
-                            fontSize: r.ip(1.6),
-                            fontWeight: FontWeight.w800,
-                            color: ColorsApp.textMuted)),
-                  ),
-                  keyboardType: TextInputType.number,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'El monto es requerido';
-                    final n = double.tryParse(v.trim());
-                    if (n == null || n <= 0) return 'Ingresa un monto válido mayor a 0';
-                    return null;
-                  },
-                ),
+                _montoRow(r),
                 _divider(),
                 _field(r,
                   controller: c.totalCuotasCtrl,
@@ -177,6 +157,83 @@ class LoanCreateScreen extends StatelessWidget {
     );
   }
 
+  // ── Monto (input) + Total a pagar (calculado) en una fila ─────────────────
+  Widget _montoRow(Responsive r) {
+    return Container(
+      margin: EdgeInsets.all(r.wp(3)),
+      decoration: BoxDecoration(
+        color: ColorsApp.blueBg,
+        borderRadius: BorderRadius.circular(r.ip(1)),
+        border: Border.all(color: ColorsApp.blueNavy.withValues(alpha: 0.12)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: r.wp(3)),
+                child: TextFormField(
+                  controller: c.montoCtrl,
+                  keyboardType: TextInputType.number,
+                  style: TextStyle(fontSize: r.ip(1.5), color: ColorsApp.textDark),
+                  decoration: InputDecoration(
+                    labelText: 'Monto',
+                    hintText: 'Ingrese el monto',
+                    prefixText: 'S/ ',
+                    prefixStyle: TextStyle(
+                        fontSize: r.ip(1.5),
+                        fontWeight: FontWeight.w700,
+                        color: ColorsApp.textMuted),
+                    border: InputBorder.none,
+                    errorStyle: TextStyle(fontSize: r.ip(1.2), color: Colors.red.shade600),
+                    labelStyle: TextStyle(fontSize: r.ip(1.4), color: ColorsApp.textMuted),
+                    hintStyle: TextStyle(fontSize: r.ip(1.4), color: ColorsApp.greyInactive),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return 'El monto es requerido';
+                    final n = double.tryParse(v.trim());
+                    if (n == null || n <= 0) return 'Ingresa un monto válido mayor a 0';
+                    return null;
+                  },
+                ),
+              ),
+            ),
+            VerticalDivider(
+                width: 1, thickness: 1,
+                color: ColorsApp.blueNavy.withValues(alpha: 0.15)),
+            Expanded(
+              child: Obx(() {
+                final tieneTotal = c.montoBase.value > 0;
+                final total      = c.montoBase.value + c.montoInteres.value;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: r.wp(3), vertical: r.hp(1.4)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('Total a pagar',
+                          style: TextStyle(fontSize: r.ip(1.2), color: ColorsApp.textMuted)),
+                      SizedBox(height: r.hp(0.3)),
+                      Text(
+                        tieneTotal ? 'S/ ${total.toStringAsFixed(2)}' : '—',
+                        style: TextStyle(
+                          fontSize: r.ip(1.5),
+                          fontWeight: tieneTotal ? FontWeight.w700 : FontWeight.normal,
+                          color: tieneTotal ? ColorsApp.blueNavy : ColorsApp.greyInactive,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Monto por cuota (calculado automáticamente) ───────────────────────────
   Widget _montoCuotaDisplay(Responsive r) {
     return Obx(() {
@@ -188,7 +245,7 @@ class LoanCreateScreen extends StatelessWidget {
           SizedBox(width: r.wp(3)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Monto por cuota (calculado)',
+              Text('Monto por cuota (con interés 20%)',
                   style: TextStyle(fontSize: r.ip(1.3), color: ColorsApp.textMuted)),
               SizedBox(height: r.hp(0.3)),
               Text(
@@ -201,6 +258,13 @@ class LoanCreateScreen extends StatelessWidget {
                   color: tiene ? ColorsApp.blueNavy : ColorsApp.greyInactive,
                 ),
               ),
+              if (tiene) ...[
+                SizedBox(height: r.hp(0.4)),
+                Text(
+                  'Interés total: S/ ${c.montoInteres.value.toStringAsFixed(2)}',
+                  style: TextStyle(fontSize: r.ip(1.2), color: ColorsApp.textMuted),
+                ),
+              ],
             ]),
           ),
         ]),

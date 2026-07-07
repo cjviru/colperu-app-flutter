@@ -122,6 +122,7 @@ class ClientsController extends GetxController {
   final selectedWorker = 'Todos'.obs;
   final searchQuery    = ''.obs;
   final workerLocked   = false.obs;
+  final filterEstado   = 'todos'.obs;
 
   // ── Datos reactivos ────────────────────────────────────────────────────────
   final clients = <Cliente>[].obs;
@@ -168,13 +169,15 @@ class ClientsController extends GetxController {
   List<Cliente> get filtered {
     final worker = selectedWorker.value;
     final q      = searchQuery.value.toLowerCase();
+    final estado = filterEstado.value;
     return clients.where((c) {
       final matchWorker = worker == 'Todos' || c.cobrador == worker;
+      final matchEstado = estado == 'todos' || c.estado == estado;
       final matchSearch = q.isEmpty ||
           c.nombre.toLowerCase().contains(q) ||
           c.dni.contains(q) ||
           c.telefono.contains(q);
-      return matchWorker && matchSearch;
+      return matchWorker && matchEstado && matchSearch;
     }).toList();
   }
 
@@ -183,6 +186,7 @@ class ClientsController extends GetxController {
   }
 
   void setSearch(String q) => searchQuery.value = q;
+  void setEstadoFilter(String e) => filterEstado.value = e;
 
   // ── CRUD ───────────────────────────────────────────────────────────────────
   Future<String?> addClient(Cliente c) async {

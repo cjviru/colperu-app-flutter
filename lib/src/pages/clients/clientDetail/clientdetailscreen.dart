@@ -382,9 +382,15 @@ class ClientDetailScreen extends StatelessWidget {
         estadoFg    = ColorsApp.redDark;
         break;
       case 'cancelado':
+      case 'anulado':
         accentColor = ColorsApp.purpleText;
         estadoBg    = ColorsApp.purpleBg;
         estadoFg    = ColorsApp.purpleText;
+        break;
+      case 'pagado':
+        accentColor = ColorsApp.blueNavy;
+        estadoBg    = ColorsApp.blueBg;
+        estadoFg    = ColorsApp.blueNavy;
         break;
       default:
         accentColor = ColorsApp.greyInactive;

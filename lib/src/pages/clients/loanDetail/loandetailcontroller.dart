@@ -25,10 +25,12 @@ class LoanDetailController extends GetxController {
   // Estado calculado desde las cuotas en vivo (se actualiza tras cada pago).
   String get estadoPrestamo {
     final cuotasList = cuotas.toList();
+    if (prestamo.estado == 'anulado') return 'anulado';
+    if (prestamo.estado == 'pagado')  return 'pagado';
     if (prestamo.estado == 'cancelado') return 'cancelado';
     if (cuotasList.isEmpty) return prestamo.computedEstado;
     if (prestamo.totalCuotas > 0 && cuotasPagadasCount >= prestamo.totalCuotas) {
-      return 'cancelado';
+      return 'pagado';
     }
     if (prestamo.fechaFin.isNotEmpty) {
       try {
@@ -51,6 +53,8 @@ class LoanDetailController extends GetxController {
       case 'al_dia':    return 'Al día';
       case 'vencido':   return 'Vencido';
       case 'expirado':  return 'Expirado';
+      case 'pagado':    return 'Pagado';
+      case 'anulado':   return 'Anulado';
       case 'cancelado': return 'Cancelado';
       default:          return estadoPrestamo;
     }

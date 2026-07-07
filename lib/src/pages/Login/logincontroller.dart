@@ -42,7 +42,7 @@ class LoginController extends GetxController {
       );
 
       Get.find<SessionController>().initSession(session, token);
-      Get.offAllNamed(session.isAdmin ? '/inicio' : '/clientes');
+      Get.offAllNamed(session.isAdmin ? '/inicio' : '/cobrador/inicio');
       return null;
     } catch (e) {
       return e.toString();

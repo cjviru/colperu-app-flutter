@@ -83,7 +83,7 @@ class PrestamosProvider {
 
   Future<void> cancelar(String id) async {
     try {
-      await _dio.patch('/prestamos/$id', data: {'estado': 'cancelado'});
+      await _dio.patch('/prestamos/$id', data: {'estado': 'anulado'});
     } on DioException catch (e) {
       throw ApiProvider.parseError(e);
     }

@@ -24,6 +24,7 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
       body: Column(
         children: [
           _searchField(r),
+          _cargoFilterChips(r),
           _resultsLabel(r),
           Expanded(child: _employeeList(r)),
         ],
@@ -90,6 +91,49 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
     );
   }
 
+  // ── Chips de cargo ─────────────────────────────────────────────────────────
+  Widget _cargoFilterChips(Responsive r) {
+    const filters = [
+      ('todos',          'Todos',          Color(0xFF1E3A5F)),
+      ('Cobrador',       'Cobrador',       Color(0xFF1E40AF)),
+      ('Administrador',  'Administrador',  Color(0xFFEA580C)),
+    ];
+    return Obx(() => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(r.wp(4), r.hp(1.2), r.wp(4), 0),
+      child: Row(
+        children: filters.map((f) {
+          final selected = c.filterCargo.value == f.$1;
+          return Padding(
+            padding: EdgeInsets.only(right: r.wp(2)),
+            child: GestureDetector(
+              onTap: () => c.setCargoFilter(f.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.symmetric(
+                    horizontal: r.wp(3.5), vertical: r.hp(0.7)),
+                decoration: BoxDecoration(
+                  color: selected ? f.$3 : Colors.white,
+                  borderRadius: BorderRadius.circular(r.ip(2)),
+                  border: Border.all(
+                      color: selected
+                          ? f.$3
+                          : Colors.black.withValues(alpha: 0.12)),
+                ),
+                child: Text(f.$2,
+                    style: TextStyle(
+                      fontSize: r.ip(1.3),
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : ColorsApp.textMuted,
+                    )),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    ));
+  }
+
   // ── Etiqueta de resultados ─────────────────────────────────────────────────
   Widget _resultsLabel(Responsive r) {
     return Obx(() => Padding(
@@ -97,7 +141,7 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          '${c.filtered.length} empleados encontrados',
+          '${c.filtered.length} trabajadores encontrados',
           style: TextStyle(
             fontSize: r.ip(1.3),
             color: ColorsApp.textMuted,
@@ -137,148 +181,233 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
       }
       final list = c.filtered;
       if (list.isEmpty) return _emptyState(r);
-      return ListView.separated(
+      final pairs = (list.length / 2).ceil();
+      return ListView.builder(
         padding: EdgeInsets.fromLTRB(r.wp(4), 0, r.wp(4), r.hp(10)),
-        itemCount: list.length,
-        separatorBuilder: (_, __) => SizedBox(height: r.hp(1.2)),
-        itemBuilder: (_, i) => _employeeCard(r, list[i]),
+        itemCount: pairs,
+        itemBuilder: (_, i) {
+          final left  = list[i * 2];
+          final right = (i * 2 + 1 < list.length) ? list[i * 2 + 1] : null;
+          return Padding(
+            padding: EdgeInsets.only(bottom: r.hp(1.2)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _employeeCard(r, left)),
+                SizedBox(width: r.wp(3)),
+                Expanded(
+                  child: right != null
+                      ? _employeeCard(r, right)
+                      : const SizedBox(),
+                ),
+              ],
+            ),
+          );
+        },
       );
     });
   }
 
+  // ── Tarjeta ────────────────────────────────────────────────────────────────
   Widget _employeeCard(Responsive r, Employee emp) {
-    final Color avatarBg;
-    final Color avatarFg;
-    switch (emp.cargo) {
-      case 'Administrador':
-        avatarBg = ColorsApp.orangeBg;
-        avatarFg = ColorsApp.orangeDark;
-        break;
-      default: // Cobrador
-        avatarBg = ColorsApp.blueBg;
-        avatarFg = ColorsApp.blueNavy;
+    final Color gradStart;
+    final Color gradEnd;
+
+    if (!emp.activo) {
+      gradStart = const Color(0xFF64748B);
+      gradEnd   = const Color(0xFF475569);
+    } else if (emp.cargo == 'Administrador') {
+      gradStart = const Color(0xFF16A34A);
+      gradEnd   = const Color(0xFF15803D);
+    } else {
+      gradStart = ColorsApp.blueNavy;
+      gradEnd   = const Color(0xFF1E40AF);
     }
 
-    return Container(
-      padding: EdgeInsets.all(r.wp(3.5)),
+    return SizedBox(
+      height: r.hp(27),
+      child: Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(r.ip(1.4)),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        borderRadius: BorderRadius.circular(r.ip(1)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.09),
+            blurRadius: r.ip(1.6),
+            offset: Offset(0, r.hp(0.5)),
+          ),
+        ],
       ),
-      child: Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Avatar
+          // ── Cabecera ─────────────────────────────────────────────────────
           Container(
-            width: r.ip(5.2),
-            height: r.ip(5.2),
-            decoration: BoxDecoration(color: avatarBg, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Text(
-              emp.initials,
-              style: TextStyle(
-                fontSize: r.ip(1.7),
-                fontWeight: FontWeight.w700,
-                color: avatarFg,
+            height: r.hp(9.5),
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+                horizontal: r.wp(3), vertical: r.hp(0.8)),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [gradStart, gradEnd],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
               ),
             ),
-          ),
-          SizedBox(width: r.wp(3)),
-          // Info
-          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.max,
               children: [
                 Text(
                   emp.nombreCompleto,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: r.ip(1.55),
-                    fontWeight: FontWeight.w600,
-                    color: ColorsApp.textDark,
+                    fontSize: r.ip(1.45),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    height: 1.25,
                   ),
                 ),
-                SizedBox(height: r.hp(0.3)),
-                Row(children: [
-                  Icon(Icons.work_outline, size: r.ip(1.3), color: ColorsApp.textMuted),
-                  SizedBox(width: r.wp(1)),
-                  Text(emp.cargo,
-                      style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
-                ]),
-                SizedBox(height: r.hp(0.2)),
-                Row(children: [
-                  Icon(Icons.badge_outlined, size: r.ip(1.3), color: ColorsApp.textMuted),
-                  SizedBox(width: r.wp(1)),
-                  Text(emp.dni,
-                      style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
-                ]),
+                SizedBox(height: r.hp(0.4)),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: r.wp(2), vertical: r.hp(0.25)),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(r.ip(2)),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.5), width: 1),
+                  ),
+                  child: Text(
+                    emp.activo ? 'Activo' : 'Inactivo',
+                    style: TextStyle(
+                      fontSize: r.ip(1.0),
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-          // Derecha: salario + estado + acciones
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                emp.salario,
-                style: TextStyle(
-                  fontSize: r.ip(1.5),
-                  fontWeight: FontWeight.w700,
-                  color: ColorsApp.textDark,
-                ),
-              ),
-              SizedBox(height: r.hp(0.4)),
-              Container(
-                padding: EdgeInsets.symmetric(
-                    horizontal: r.wp(2), vertical: r.hp(0.3)),
-                decoration: BoxDecoration(
-                  color: emp.activo ? ColorsApp.greenBg : ColorsApp.redBg,
-                  borderRadius: BorderRadius.circular(r.ip(0.5)),
-                ),
-                child: Text(
-                  emp.activo ? 'Activo' : 'Inactivo',
-                  style: TextStyle(
-                    fontSize: r.ip(1.1),
-                    fontWeight: FontWeight.w600,
-                    color: emp.activo ? ColorsApp.greenDark : ColorsApp.redDark,
+          // ── Cuerpo ───────────────────────────────────────────────────────
+          Flexible(
+            child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                r.wp(3), r.hp(1.1), r.wp(3), r.hp(0.9)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.work_outline,
+                      size: r.ip(1.4), color: ColorsApp.textMuted),
+                  SizedBox(width: r.wp(1)),
+                  Expanded(
+                    child: Text(emp.cargo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: r.ip(1.25), color: ColorsApp.textDark)),
                   ),
-                ),
-              ),
-              SizedBox(height: r.hp(0.5)),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () => Get.toNamed('/personal/editar', arguments: emp),
-                    child: Container(
-                      width: r.ip(3.2),
-                      height: r.ip(3.2),
-                      decoration: BoxDecoration(
-                        color: ColorsApp.blueBg,
-                        borderRadius: BorderRadius.circular(r.ip(0.6)),
-                      ),
-                      child: Icon(Icons.edit_outlined,
-                          size: r.ip(1.6), color: ColorsApp.blueNavy),
+                ]),
+                SizedBox(height: r.hp(0.4)),
+                Row(children: [
+                  Icon(Icons.badge_outlined,
+                      size: r.ip(1.4), color: ColorsApp.textMuted),
+                  SizedBox(width: r.wp(1)),
+                  Text(emp.dni,
+                      style: TextStyle(
+                          fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
+                ]),
+                if (emp.email.isNotEmpty) ...[
+                  SizedBox(height: r.hp(0.4)),
+                  Row(children: [
+                    Icon(Icons.email_outlined,
+                        size: r.ip(1.4), color: ColorsApp.textMuted),
+                    SizedBox(width: r.wp(1)),
+                    Expanded(
+                      child: Text(emp.email,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
                     ),
-                  ),
-                  SizedBox(width: r.wp(1.5)),
-                  GestureDetector(
-                    onTap: () => _confirmDelete(emp),
-                    child: Container(
-                      width: r.ip(3.2),
-                      height: r.ip(3.2),
-                      decoration: BoxDecoration(
-                        color: ColorsApp.redBg,
-                        borderRadius: BorderRadius.circular(r.ip(0.6)),
-                      ),
-                      child: Icon(Icons.delete_outline,
-                          size: r.ip(1.6), color: ColorsApp.redDark),
-                    ),
-                  ),
+                  ]),
                 ],
+                if (emp.salario.isNotEmpty) ...[
+                  SizedBox(height: r.hp(0.4)),
+                  Row(children: [
+                    Image.asset('assets/img/iconos/sol-peruano.png',
+                        width: r.ip(1.4), height: r.ip(1.4)),
+                    SizedBox(width: r.wp(1)),
+                    Text(emp.salario,
+                        style: TextStyle(
+                            fontSize: r.ip(1.25),
+                            fontWeight: FontWeight.w700,
+                            color: ColorsApp.textDark)),
+                  ]),
+                ],
+              ],
+            ),
+          ),
+          ),
+          // ── Fila de acciones ─────────────────────────────────────────────
+          const Divider(height: 0, thickness: 0.5),
+          IntrinsicHeight(
+            child: Row(children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () =>
+                      Get.toNamed('/personal/editar', arguments: emp),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: r.hp(1.1)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.edit_outlined,
+                            size: r.ip(1.6), color: ColorsApp.blueNavy),
+                        SizedBox(width: r.wp(1)),
+                        Text('Editar',
+                            style: TextStyle(
+                              fontSize: r.ip(1.25),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.blueNavy,
+                            )),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ],
+              const VerticalDivider(width: 0, thickness: 0.5),
+              Expanded(
+                child: InkWell(
+                  onTap: () => _confirmDelete(emp),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: r.hp(1.1)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.delete_outline,
+                            size: r.ip(1.6), color: ColorsApp.redDark),
+                        SizedBox(width: r.wp(1)),
+                        Text('Eliminar',
+                            style: TextStyle(
+                              fontSize: r.ip(1.25),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.redDark,
+                            )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ]),
           ),
         ],
+      ),
       ),
     );
   }
@@ -294,7 +423,6 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Ícono de advertencia
               Container(
                 width: r.ip(7),
                 height: r.ip(7),
@@ -306,8 +434,6 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
                     size: r.ip(3.5), color: ColorsApp.redDark),
               ),
               SizedBox(height: r.hp(2)),
-
-              // Título
               Text('Eliminar empleado',
                   style: TextStyle(
                     fontSize: r.ip(1.9),
@@ -315,8 +441,6 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
                     color: ColorsApp.textDark,
                   )),
               SizedBox(height: r.hp(1)),
-
-              // Avatar + nombre
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(
                   width: r.ip(3.2), height: r.ip(3.2),
@@ -337,8 +461,6 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
                         color: ColorsApp.textDark)),
               ]),
               SizedBox(height: r.hp(1.2)),
-
-              // Mensaje
               Text(
                 'Esta acción eliminará permanentemente al empleado y no se puede deshacer.',
                 textAlign: TextAlign.center,
@@ -346,8 +468,6 @@ class EmployeeReadDeleteScreen extends StatelessWidget {
                     fontSize: r.ip(1.35), color: ColorsApp.textMuted, height: 1.4),
               ),
               SizedBox(height: r.hp(2.5)),
-
-              // Botones
               Obx(() => c.isDeleting.value
                 ? Padding(
                     padding: EdgeInsets.symmetric(vertical: r.hp(1)),

@@ -12,7 +12,9 @@ class LoanCreateController extends GetxController {
   final montoCtrl       = TextEditingController();
   final totalCuotasCtrl = TextEditingController();
 
-  final montoCuota     = 0.0.obs; // calculado automáticamente: monto / totalCuotas
+  final montoCuota    = 0.0.obs;
+  final montoInteres  = 0.0.obs;
+  final montoBase     = 0.0.obs;
   final frecuenciaPago = 'mensual'.obs;
   final fechaInicio    = ''.obs;
   final fechaFin       = ''.obs;
@@ -47,7 +49,9 @@ class LoanCreateController extends GetxController {
   void _recalcularTodo() {
     final monto  = double.tryParse(montoCtrl.text.trim())    ?? 0;
     final cuotas = int.tryParse(totalCuotasCtrl.text.trim()) ?? 0;
-    montoCuota.value = (cuotas > 0) ? monto / cuotas : 0.0;
+    montoBase.value    = monto;
+    montoInteres.value = monto * 0.20;
+    montoCuota.value   = (cuotas > 0) ? (monto * 1.20) / cuotas : 0.0;
     _recalcularFechaFin();
   }
 
@@ -127,6 +131,7 @@ class LoanCreateController extends GetxController {
         'monto':           double.parse(montoCtrl.text.trim()),
         'total_cuotas':    totalCuotas,
         'monto_cuota':     cuotaValor,
+        'monto_interes':   montoInteres.value,
         'frecuencia_pago': frecuencia,
         'estado':          'al_dia',
         'fecha_inicio':    fechaInicio.value,

@@ -5,6 +5,7 @@ class Prestamo {
   final int    totalCuotas;
   final int    cuotasPagadas;
   final double montoCuota;
+  final double montoInteres;
   final String frecuenciaPago; // 'diario' | 'semanal' | 'quincenal' | 'mensual'
   final String estado;         // 'al_dia' | 'vencido' | 'cancelado'
   final String fechaInicio;
@@ -17,6 +18,7 @@ class Prestamo {
     required this.totalCuotas,
     required this.cuotasPagadas,
     required this.montoCuota,
+    required this.montoInteres,
     required this.frecuenciaPago,
     required this.estado,
     required this.fechaInicio,
@@ -29,8 +31,8 @@ class Prestamo {
   // Estado calculado en el frontend porque el backend no actualiza el campo.
   // Usa cuotasPagadas/totalCuotas y el calendario de pagos para determinarlo.
   String get computedEstado {
-    if (estado == 'cancelado') return 'cancelado';
-    if (totalCuotas > 0 && cuotasPagadas >= totalCuotas) return 'cancelado';
+    if (estado == 'anulado' || estado == 'pagado' || estado == 'cancelado') return estado;
+    if (totalCuotas > 0 && cuotasPagadas >= totalCuotas) return 'pagado';
     if (cuotasPagadas < totalCuotas) {
       final hoy  = DateTime.now();
       final hoyN = DateTime(hoy.year, hoy.month, hoy.day);
@@ -79,6 +81,8 @@ class Prestamo {
       case 'al_dia':    return 'Al día';
       case 'vencido':   return 'Vencido';
       case 'expirado':  return 'Expirado';
+      case 'pagado':    return 'Pagado';
+      case 'anulado':   return 'Anulado';
       case 'cancelado': return 'Cancelado';
       default:          return computedEstado;
     }
@@ -100,7 +104,8 @@ class Prestamo {
       monto:          double.tryParse(json['monto'].toString())       ?? 0,
       totalCuotas:    (json['total_cuotas']   as num?)?.toInt()       ?? 0,
       cuotasPagadas:  (json['cuotas_pagadas'] as num?)?.toInt()       ?? 0,
-      montoCuota:     double.tryParse(json['monto_cuota'].toString()) ?? 0,
+      montoCuota:     double.tryParse(json['monto_cuota'].toString())    ?? 0,
+      montoInteres:   double.tryParse(json['monto_interes']?.toString() ?? '0') ?? 0,
       frecuenciaPago: json['frecuencia_pago'] ?? 'mensual',
       estado:         json['estado']          ?? '',
       fechaInicio:    json['fecha_inicio']    ?? '',
@@ -113,6 +118,7 @@ class Prestamo {
     'monto':           monto,
     'total_cuotas':    totalCuotas,
     'monto_cuota':     montoCuota,
+    'monto_interes':   montoInteres,
     'frecuencia_pago': frecuenciaPago,
     'estado':          estado,
     'fecha_inicio':    fechaInicio,

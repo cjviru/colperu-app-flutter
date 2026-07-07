@@ -550,8 +550,11 @@ class HomeScreen extends StatelessWidget {
     Color bg, fg;
     switch (estado) {
       case 'Al día':    bg = ColorsApp.greenBg;  fg = ColorsApp.greenDark;  break;
+      case 'Vencido':   bg = ColorsApp.orangeBg; fg = ColorsApp.orangeDark; break;
+      case 'Pagado':    bg = ColorsApp.blueBg;   fg = ColorsApp.blueNavy;   break;
+      case 'Anulado':
       case 'Cancelado': bg = ColorsApp.purpleBg; fg = ColorsApp.purpleText; break;
-      default:          bg = ColorsApp.redBg;    fg = ColorsApp.redDark;    // Vencido
+      default:          bg = ColorsApp.redBg;    fg = ColorsApp.redDark;    // Expirado
     }
     return Column(
       children: [

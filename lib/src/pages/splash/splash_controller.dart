@@ -15,7 +15,7 @@ class SplashController extends GetxController {
       }
 
       if (session.hasSession) {
-        Get.offAllNamed(session.isAdmin ? '/inicio' : '/clientes');
+        Get.offAllNamed(session.isAdmin ? '/inicio' : '/cobrador/inicio');
       } else {
         Get.offAllNamed('/');
       }

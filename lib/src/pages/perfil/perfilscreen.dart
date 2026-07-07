@@ -27,20 +27,12 @@ class PerfilScreen extends StatelessWidget {
                   _section(r, 'Información personal', [
                     _infoTile(r,
                         icon: Icons.person_outline,
-                        label: 'Nombre completo',
+                        label: 'Nombre',
                         valueObs: c.nombre),
                     _infoTile(r,
                         icon: Icons.badge_outlined,
                         label: 'DNI',
                         valueObs: c.dni),
-                    _infoTile(r,
-                        icon: Icons.work_outline,
-                        label: 'Cargo',
-                        valueObs: c.cargo),
-                    _infoTile(r,
-                        icon: Icons.shield_outlined,
-                        label: 'Rol',
-                        valueObs: c.rol),
                     _infoTile(r,
                         icon: Icons.email_outlined,
                         label: 'Correo',
@@ -50,15 +42,17 @@ class PerfilScreen extends StatelessWidget {
                         label: 'Teléfono',
                         valueObs: c.telefono,
                         isLast: true),
-                  ]),
+                  ], accentColor: ColorsApp.blueNavy),
                   SizedBox(height: r.hp(2)),
                   _section(r, 'Seguridad', [
                     _actionTile(r,
                         icon: Icons.lock_outline,
                         label: 'Cambiar contraseña',
                         onTap: () => _showChangePasswordDialog(context, r),
+                        iconBgColor: ColorsApp.orangeBg,
+                        iconColor: const Color(0xFFEA580C),
                         isLast: true),
-                  ]),
+                  ], accentColor: const Color(0xFFEA580C)),
                   SizedBox(height: r.hp(2)),
                   _section(r, 'Acerca de', [
                     _actionTile(r,
@@ -68,13 +62,17 @@ class PerfilScreen extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: r.ip(1.4),
                                 color: ColorsApp.textMuted)),
+                        iconBgColor: ColorsApp.purpleBg,
+                        iconColor: ColorsApp.purpleText,
                         onTap: () {}),
                     _actionTile(r,
                         icon: Icons.description_outlined,
                         label: 'Términos y condiciones',
+                        iconBgColor: ColorsApp.purpleBg,
+                        iconColor: ColorsApp.purpleText,
                         onTap: () => Get.to(() => const TerminosScreen()),
                         isLast: true),
-                  ]),
+                  ], accentColor: ColorsApp.purpleText),
                   SizedBox(height: r.hp(3)),
                   _logoutButton(r),
                   SizedBox(height: r.hp(4)),
@@ -90,7 +88,7 @@ class PerfilScreen extends StatelessWidget {
   // ── Header con avatar ─────────────────────────────────────────────────────
   Widget _buildHeader(Responsive r) {
     return SliverAppBar(
-      expandedHeight: r.hp(26),
+      expandedHeight: r.hp(30),
       pinned: true,
       backgroundColor: ColorsApp.blueNavy,
       leading: IconButton(
@@ -101,6 +99,7 @@ class PerfilScreen extends StatelessWidget {
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
+          padding: EdgeInsets.only(top: r.hp(4)),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -108,81 +107,113 @@ class PerfilScreen extends StatelessWidget {
               colors: [ColorsApp.blueNavy, ColorsApp.depBlue],
             ),
           ),
-          child: Obx(() => Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(height: r.hp(5)),
-                  // Avatar
-                  Container(
-                    width: r.ip(9),
-                    height: r.ip(9),
-                    decoration: BoxDecoration(
+          child: Obx(() {
+            final isAdmin = c.rol.value == 'Administrador';
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(height: r.hp(5)),
+                // Avatar con anillo exterior
+                Container(
+                  width: r.ip(12),
+                  height: r.ip(12),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.4),
+                        width: r.ip(0.5)),
+                  ),
+                  padding: EdgeInsets.all(r.ip(0.5)),
+                  child: Container(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: r.ip(2),
-                          spreadRadius: r.ip(0.2),
-                        ),
-                      ],
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       c.initials.value,
                       style: TextStyle(
-                        fontSize: r.ip(3),
+                        fontSize: r.ip(3.5),
                         fontWeight: FontWeight.w700,
                         color: ColorsApp.blueNavy,
                       ),
                     ),
                   ),
-                  SizedBox(height: r.hp(1.5)),
-                  Text(
-                    c.nombre.value,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: r.ip(2),
-                      fontWeight: FontWeight.w700,
-                    ),
+                ),
+                SizedBox(height: r.hp(1.5)),
+                Text(
+                  c.nombre.value,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: r.ip(2),
+                    fontWeight: FontWeight.w700,
                   ),
-                  SizedBox(height: r.hp(0.5)),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: r.wp(3), vertical: r.hp(0.4)),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(r.ip(1)),
+                ),
+                SizedBox(height: r.hp(0.8)),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: r.wp(3.5), vertical: r.hp(0.5)),
+                  decoration: BoxDecoration(
+                    color: isAdmin
+                        ? const Color(0xFF16A34A)
+                        : Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(r.ip(2)),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.4), width: 1),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: r.ip(0.65),
+                      height: r.ip(0.65),
+                      decoration: const BoxDecoration(
+                          color: Colors.white, shape: BoxShape.circle),
                     ),
-                    child: Text(
+                    SizedBox(width: r.wp(1.5)),
+                    Text(
                       c.rol.value,
                       style: TextStyle(
-                          color: Colors.white, fontSize: r.ip(1.3)),
+                          color: Colors.white,
+                          fontSize: r.ip(1.3),
+                          fontWeight: FontWeight.w600),
                     ),
-                  ),
-                ],
-              )),
+                  ]),
+                ),
+              ],
+            );
+          }),
         ),
       ),
     );
   }
 
   // ── Sección con tarjeta ───────────────────────────────────────────────────
-  Widget _section(Responsive r, String title, List<Widget> items) {
+  Widget _section(Responsive r, String title, List<Widget> items,
+      {Color accentColor = const Color(0xFF0D47A1)}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: EdgeInsets.only(left: r.wp(1), bottom: r.hp(1)),
-          child: Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: r.ip(1.2),
-              fontWeight: FontWeight.w700,
-              color: ColorsApp.textMuted,
-              letterSpacing: 0.8,
+          child: Row(children: [
+            Container(
+              width: r.ip(0.4),
+              height: r.ip(1.6),
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(r.ip(0.3)),
+              ),
             ),
-          ),
+            SizedBox(width: r.wp(2)),
+            Text(
+              title.toUpperCase(),
+              style: TextStyle(
+                fontSize: r.ip(1.2),
+                fontWeight: FontWeight.w700,
+                color: ColorsApp.textMuted,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ]),
         ),
         Container(
           width: double.infinity,
@@ -190,6 +221,13 @@ class PerfilScreen extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(r.ip(1.4)),
             border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: r.ip(1.2),
+                offset: Offset(0, r.hp(0.4)),
+              ),
+            ],
           ),
           child: Column(children: items),
         ),
@@ -204,6 +242,8 @@ class PerfilScreen extends StatelessWidget {
     required String label,
     required RxString valueObs,
     bool isLast = false,
+    Color? iconBgColor,
+    Color? iconColor,
   }) {
     return Obx(() => _tile(
           r,
@@ -216,6 +256,8 @@ class PerfilScreen extends StatelessWidget {
           ),
           isLast: isLast,
           onTap: null,
+          iconBgColor: iconBgColor,
+          iconColor: iconColor,
         ));
   }
 
@@ -227,6 +269,8 @@ class PerfilScreen extends StatelessWidget {
     required VoidCallback onTap,
     Widget? trailing,
     bool isLast = false,
+    Color? iconBgColor,
+    Color? iconColor,
   }) {
     return _tile(
       r,
@@ -237,6 +281,8 @@ class PerfilScreen extends StatelessWidget {
               color: ColorsApp.textMuted, size: r.ip(2)),
       isLast: isLast,
       onTap: onTap,
+      iconBgColor: iconBgColor,
+      iconColor: iconColor,
     );
   }
 
@@ -247,6 +293,8 @@ class PerfilScreen extends StatelessWidget {
     required Widget trailing,
     required bool isLast,
     VoidCallback? onTap,
+    Color? iconBgColor,
+    Color? iconColor,
   }) {
     return Column(
       children: [
@@ -267,11 +315,11 @@ class PerfilScreen extends StatelessWidget {
                   width: r.ip(3.4),
                   height: r.ip(3.4),
                   decoration: BoxDecoration(
-                    color: ColorsApp.blueBg,
+                    color: iconBgColor ?? ColorsApp.blueBg,
                     borderRadius: BorderRadius.circular(r.ip(0.8)),
                   ),
                   child: Icon(icon,
-                      size: r.ip(1.8), color: ColorsApp.blueNavy),
+                      size: r.ip(1.8), color: iconColor ?? ColorsApp.blueNavy),
                 ),
                 SizedBox(width: r.wp(3.5)),
                 Expanded(
@@ -311,18 +359,19 @@ class PerfilScreen extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: r.hp(6.5),
-      child: OutlinedButton.icon(
+      child: ElevatedButton.icon(
         onPressed: c.logout,
-        icon: Icon(Icons.logout, size: r.ip(2), color: ColorsApp.redDark),
+        icon: Icon(Icons.logout, size: r.ip(2), color: Colors.white),
         label: Text(
           'Cerrar sesión',
           style: TextStyle(
               fontSize: r.ip(1.7),
               fontWeight: FontWeight.w600,
-              color: ColorsApp.redDark),
+              color: Colors.white),
         ),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: ColorsApp.redDark, width: 1.5),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: ColorsApp.redDark,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(r.ip(1.4)),
           ),

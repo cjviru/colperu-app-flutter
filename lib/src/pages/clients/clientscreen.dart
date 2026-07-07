@@ -33,6 +33,7 @@ class ClientScreen extends StatelessWidget {
       body: Column(
         children: [
           _filterCard(context, r),
+          _estadoFilterChips(r),
           _resultsLabel(r),
           Expanded(child: _clientList(r)),
         ],
@@ -46,13 +47,10 @@ class ClientScreen extends StatelessWidget {
     return AppBar(
       backgroundColor: ColorsApp.blueNavy, elevation: 0,
       toolbarHeight: r.hp(7),
-      automaticallyImplyLeading: false,
-      leading: isAdmin
-          ? IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-              onPressed: () => Get.back(),
-            )
-          : null,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+        onPressed: () => Get.back(),
+      ),
       title: Text('Clientes', style: TextStyle(
         color: Colors.white, fontSize: r.ip(2), fontWeight: FontWeight.w700)),
       actions: [
@@ -215,6 +213,51 @@ class ClientScreen extends StatelessWidget {
     });
   }
 
+  // ── Chips de estado ───────────────────────────────────────────────────────
+  Widget _estadoFilterChips(Responsive r) {
+    const filters = [
+      ('todos',    'Todos',    Color(0xFF1E3A5F)),
+      ('al_dia',   'Al día',   Color(0xFF16A34A)),
+      ('solvente', 'Solvente', Color(0xFF1E40AF)),
+      ('moroso',   'Moroso',   Color(0xFFEA580C)),
+      ('expirado', 'Expirado', Color(0xFFDC2626)),
+    ];
+    return Obx(() => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(r.wp(4), r.hp(1.2), r.wp(4), 0),
+      child: Row(
+        children: filters.map((f) {
+          final selected = c.filterEstado.value == f.$1;
+          return Padding(
+            padding: EdgeInsets.only(right: r.wp(2)),
+            child: GestureDetector(
+              onTap: () => c.setEstadoFilter(f.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.symmetric(
+                    horizontal: r.wp(3.5), vertical: r.hp(0.7)),
+                decoration: BoxDecoration(
+                  color: selected ? f.$3 : Colors.white,
+                  borderRadius: BorderRadius.circular(r.ip(2)),
+                  border: Border.all(
+                      color: selected
+                          ? f.$3
+                          : Colors.black.withValues(alpha: 0.12)),
+                ),
+                child: Text(f.$2,
+                    style: TextStyle(
+                      fontSize: r.ip(1.3),
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : ColorsApp.textMuted,
+                    )),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    ));
+  }
+
   // ── Lista de clientes ──────────────────────────────────────────────────────
   Widget _clientList(Responsive r) {
     return Obx(() {
@@ -247,190 +290,247 @@ class ClientScreen extends StatelessWidget {
       return ListView.separated(
         padding: EdgeInsets.fromLTRB(r.wp(4), 0, r.wp(4), r.hp(10)),
         itemCount: list.length,
-        separatorBuilder: (_, __) => SizedBox(height: r.hp(1.2)),
+        separatorBuilder: (_, __) => SizedBox(height: r.hp(2)),
         itemBuilder: (_, i) => _clientCard(r, list[i]),
       );
     });
   }
 
   Widget _clientCard(Responsive r, Cliente client) {
-    final workerIdx = c.workers.indexOf(client.cobrador);
-    final colorIdx  = workerIdx > 0 ? (workerIdx - 1) % _workerColors.length : 0;
-    final avatarBg  = _workerColors[colorIdx];
-    final avatarFg  = _workerTextColors[colorIdx];
-
-    Color accentColor, estadoBg, estadoFg;
+    Color gradStart, gradEnd;
     switch (client.estado) {
       case 'expirado':
-        accentColor = ColorsApp.redDark;
-        estadoBg    = ColorsApp.redBg;
-        estadoFg    = ColorsApp.redDark;
+        gradStart = const Color(0xFFDC2626);
+        gradEnd   = const Color(0xFFB91C1C);
         break;
       case 'moroso':
-        accentColor = const Color(0xFFE65100);
-        estadoBg    = ColorsApp.orangeBg;
-        estadoFg    = ColorsApp.orangeDark;
+        gradStart = const Color(0xFFEA580C);
+        gradEnd   = const Color(0xFFC2410C);
         break;
       case 'solvente':
-        accentColor = ColorsApp.blueNavy;
-        estadoBg    = ColorsApp.blueBg;
-        estadoFg    = ColorsApp.blueNavy;
+        gradStart = ColorsApp.blueNavy;
+        gradEnd   = const Color(0xFF1E40AF);
         break;
       case 'al_dia':
-        accentColor = ColorsApp.greenDark;
-        estadoBg    = ColorsApp.greenBg;
-        estadoFg    = ColorsApp.greenDark;
+        gradStart = const Color(0xFF16A34A);
+        gradEnd   = const Color(0xFF15803D);
         break;
       default:
-        accentColor = ColorsApp.greyInactive;
-        estadoBg    = ColorsApp.bgPage;
-        estadoFg    = ColorsApp.textMuted;
+        gradStart = const Color(0xFF64748B);
+        gradEnd   = const Color(0xFF475569);
     }
 
-    return GestureDetector(
-      onTap: () async {
-        await Get.toNamed('/clientes/detalle', arguments: client);
-        c.loadClients();
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(r.ip(1.4)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.07),
-              blurRadius: r.ip(1.5),
-              offset: Offset(0, r.hp(0.5)),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(r.ip(1.4)),
-          child: IntrinsicHeight(
-            child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Borde izquierdo coloreado por estado
-              Container(width: r.wp(1.2), color: accentColor),
-              // Contenido
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(r.wp(3), r.wp(3), r.wp(3.5), r.wp(2.5)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        // Avatar
-                        Container(
-                          width: r.ip(5.8), height: r.ip(5.8),
-                          decoration: BoxDecoration(color: avatarBg, shape: BoxShape.circle),
-                          alignment: Alignment.center,
-                          child: Text(client.initials, style: TextStyle(
-                            fontSize: r.ip(2), fontWeight: FontWeight.w700, color: avatarFg)),
-                        ),
-                        SizedBox(width: r.wp(3)),
-                        // Info principal
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(client.nombre,
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: r.ip(1.6), fontWeight: FontWeight.w700,
-                                color: ColorsApp.textDark)),
-                            SizedBox(height: r.hp(0.4)),
-                            Row(children: [
-                              Icon(Icons.person_outline, size: r.ip(1.3), color: ColorsApp.textMuted),
-                              SizedBox(width: r.wp(1)),
-                              Expanded(child: Text(client.cobrador,
-                                maxLines: 1, overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted))),
-                            ]),
-                            SizedBox(height: r.hp(0.2)),
-                            Row(children: [
-                              Icon(Icons.badge_outlined, size: r.ip(1.3), color: ColorsApp.textMuted),
-                              SizedBox(width: r.wp(1)),
-                              Text(client.dni,
-                                style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
-                            ]),
-                          ]),
-                        ),
-                        // Estado + monto
-                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          if (client.estado.isNotEmpty)
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: r.wp(2), vertical: r.hp(0.3)),
-                              decoration: BoxDecoration(
-                                color: estadoBg,
-                                borderRadius: BorderRadius.circular(r.ip(0.5))),
-                              child: Text(client.estadoLabel, style: TextStyle(
-                                fontSize: r.ip(1.1), fontWeight: FontWeight.w600,
-                                color: estadoFg)),
-                            ),
-                          if (client.totalPrestado.isNotEmpty) ...[
-                            SizedBox(height: r.hp(0.5)),
-                            Text(client.totalPrestado, style: TextStyle(
-                              fontSize: r.ip(1.45), fontWeight: FontWeight.w700,
-                              color: ColorsApp.textDark)),
-                          ],
-                        ]),
-                      ]),
-                      SizedBox(height: r.hp(1)),
-                      Divider(height: 0, thickness: 0.5,
-                          color: Colors.black.withValues(alpha: 0.06)),
-                      SizedBox(height: r.hp(0.8)),
-                      // Pie: conteo de préstamos + acciones
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          if (client.prestamosCount > 0)
-                            Row(children: [
-                              Icon(Icons.receipt_long_outlined,
-                                  size: r.ip(1.4), color: ColorsApp.textMuted),
-                              SizedBox(width: r.wp(1)),
-                              Text(
-                                '${client.prestamosCount} '
-                                'préstamo${client.prestamosCount > 1 ? 's' : ''}',
-                                style: TextStyle(
-                                    fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
-                            ])
-                          else
-                            const SizedBox(),
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            GestureDetector(
-                              onTap: () => Get.toNamed('/clientes/editar', arguments: client),
-                              child: Container(
-                                width: r.ip(3.2), height: r.ip(3.2),
-                                decoration: BoxDecoration(
-                                  color: ColorsApp.blueBg,
-                                  borderRadius: BorderRadius.circular(r.ip(0.6))),
-                                child: Icon(Icons.edit_outlined,
-                                    size: r.ip(1.6), color: ColorsApp.blueNavy),
-                              ),
-                            ),
-                            SizedBox(width: r.wp(1.5)),
-                            GestureDetector(
-                              onTap: () => _confirmDelete(client),
-                              child: Container(
-                                width: r.ip(3.2), height: r.ip(3.2),
-                                decoration: BoxDecoration(
-                                  color: ColorsApp.redBg,
-                                  borderRadius: BorderRadius.circular(r.ip(0.6))),
-                                child: Icon(Icons.delete_outline,
-                                    size: r.ip(1.6), color: ColorsApp.redDark),
-                              ),
-                            ),
-                          ]),
-                        ],
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(r.ip(1.6)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.09),
+            blurRadius: r.ip(1.6),
+            offset: Offset(0, r.hp(0.5)),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ── Cabecera ───────────────────────────────────────────────────
+          GestureDetector(
+            onTap: () async {
+              await Get.toNamed('/clientes/detalle', arguments: client);
+              c.loadClients();
+            },
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                  horizontal: r.wp(4), vertical: r.hp(1)),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [gradStart, gradEnd],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Text(
+                    client.nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: r.ip(1.7),
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                SizedBox(width: r.wp(2)),
+                if (client.estado.isNotEmpty)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: r.wp(2.5), vertical: r.hp(0.4)),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(r.ip(2)),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.5), width: 1),
+                    ),
+                    child: Text(
+                      client.estadoLabel,
+                      style: TextStyle(
+                        fontSize: r.ip(1.1),
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
                       ),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+          // ── Cuerpo ─────────────────────────────────────────────────────
+          GestureDetector(
+            onTap: () async {
+              await Get.toNamed('/clientes/detalle', arguments: client);
+              c.loadClients();
+            },
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                  r.wp(4), r.hp(1.4), r.wp(4), r.hp(1.2)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Icon(Icons.person_outline,
+                        size: r.ip(1.6), color: ColorsApp.textMuted),
+                    SizedBox(width: r.wp(1.5)),
+                    Expanded(
+                      child: Text(client.cobrador,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              color: ColorsApp.textDark)),
+                    ),
+                  ]),
+                  SizedBox(height: r.hp(0.6)),
+                  Row(children: [
+                    Icon(Icons.badge_outlined,
+                        size: r.ip(1.6), color: ColorsApp.textMuted),
+                    SizedBox(width: r.wp(1.5)),
+                    Text(client.dni,
+                        style: TextStyle(
+                            fontSize: r.ip(1.4),
+                            color: ColorsApp.textMuted)),
+                    if (client.totalPrestado.isNotEmpty) ...[
+                      const Spacer(),
+                      Icon(Icons.monetization_on_outlined,
+                          size: r.ip(1.6), color: ColorsApp.textMuted),
+                      SizedBox(width: r.wp(1.5)),
+                      Text(client.totalPrestado,
+                          style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w700,
+                              color: ColorsApp.textDark)),
                     ],
+                  ]),
+                  if (client.prestamosCount > 0) ...[
+                    SizedBox(height: r.hp(0.6)),
+                    Row(children: [
+                      Icon(Icons.receipt_long_outlined,
+                          size: r.ip(1.6), color: ColorsApp.textMuted),
+                      SizedBox(width: r.wp(1.5)),
+                      Text(
+                        '${client.prestamosCount} préstamo${client.prestamosCount > 1 ? 's' : ''}',
+                        style: TextStyle(
+                            fontSize: r.ip(1.3),
+                            color: ColorsApp.textMuted),
+                      ),
+                    ]),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          // ── Fila de acciones ────────────────────────────────────────────
+          const Divider(height: 0, thickness: 0.5),
+          IntrinsicHeight(
+            child: Row(children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () async {
+                    await Get.toNamed('/clientes/detalle', arguments: client);
+                    c.loadClients();
+                  },
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.visibility_outlined,
+                            size: r.ip(1.8), color: ColorsApp.textMuted),
+                        SizedBox(width: r.wp(1.5)),
+                        Text('Ver detalle',
+                            style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.textMuted,
+                            )),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
+              const VerticalDivider(width: 0, thickness: 0.5),
+              Expanded(
+                child: InkWell(
+                  onTap: () =>
+                      Get.toNamed('/clientes/editar', arguments: client),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.edit_outlined,
+                            size: r.ip(1.8), color: ColorsApp.blueNavy),
+                        SizedBox(width: r.wp(1.5)),
+                        Text('Editar',
+                            style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.blueNavy,
+                            )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const VerticalDivider(width: 0, thickness: 0.5),
+              Expanded(
+                child: InkWell(
+                  onTap: () => _confirmDelete(client),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.delete_outline,
+                            size: r.ip(1.8), color: ColorsApp.redDark),
+                        SizedBox(width: r.wp(1.5)),
+                        Text('Eliminar',
+                            style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.redDark,
+                            )),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ]),
           ),
-          ),
-        ),
+        ],
       ),
     );
   }

@@ -94,7 +94,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
           final estado = pm['estado'] as String? ?? '';
           final monto  = _parseDouble(pm['monto']);
 
-          if (estado != 'cancelado') totalMonto += monto;
+          if (estado != 'cancelado' && estado != 'pagado' && estado != 'anulado') totalMonto += monto;
           if (estado == 'expirado')  vencidosCount++;
           if (estado == 'vencido' || estado == 'expirado') {
             clientesConCuotasVencidas.add(clientId);
@@ -174,6 +174,9 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     switch (estado) {
       case 'al_dia':    return 'Al día';
       case 'vencido':   return 'Vencido';
+      case 'expirado':  return 'Expirado';
+      case 'pagado':    return 'Pagado';
+      case 'anulado':   return 'Anulado';
       case 'cancelado': return 'Cancelado';
       default:          return estado;
     }

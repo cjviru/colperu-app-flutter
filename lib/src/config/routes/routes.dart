@@ -1,4 +1,5 @@
 import 'package:colperu/src/pages/Home/Home_screen.dart';
+import 'package:colperu/src/pages/cobrador/cobrador_home_screen.dart';
 import 'package:colperu/src/pages/splash/splash.dart';
 import 'package:colperu/src/pages/Login/loginscreen.dart';
 import 'package:colperu/src/pages/perfil/perfilscreen.dart';
@@ -20,6 +21,7 @@ final appRoutes = [
   GetPage(name: '/splash',           page: () => const SplashScrenn()),
   GetPage(name: '/',                 page: () => LoginScreen()),
   GetPage(name: '/inicio',           page: () => HomeScreen()),
+  GetPage(name: '/cobrador/inicio',  page: () => CobradorHomeScreen()),
   GetPage(name: '/perfil',           page: () => PerfilScreen()),
   GetPage(name: '/clientes',         page: () => ClientScreen()),
   GetPage(name: '/clientes/crear',   page: () => ClientCreateScreen()),
