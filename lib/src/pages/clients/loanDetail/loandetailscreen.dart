@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:colperu/src/utils/responsive.dart';
 import 'package:colperu/src/config/themes/colors.dart';
 import '../models/prestamo_model.dart';
+import '../../../controllers/session_controller.dart';
 import 'loandetailcontroller.dart';
 
 class LoanDetailScreen extends StatelessWidget {
@@ -36,36 +37,53 @@ class LoanDetailScreen extends StatelessWidget {
   }
 
   // ── AppBar ─────────────────────────────────────────────────────────────────
-  PreferredSizeWidget _buildAppBar(Responsive r) => AppBar(
-    backgroundColor: ColorsApp.blueNavy, elevation: 0,
-    toolbarHeight: r.hp(7),
-    leading: IconButton(
-      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-      onPressed: () => Get.back(),
-    ),
-    title: Text('Préstamo ${c.prestamo.id}',
-        style: TextStyle(
-            color: Colors.white,
-            fontSize: r.ip(1.8),
-            fontWeight: FontWeight.w600)),
-    actions: [
-      Container(
-        margin: EdgeInsets.only(right: r.wp(4)),
-        padding: EdgeInsets.symmetric(
-            horizontal: r.wp(2.5), vertical: r.hp(0.4)),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(r.ip(1)),
-        ),
-        child: Obx(() => _estadoBadgeSmall(r)),
-      ),
-    ],
-  );
-
-  Widget _estadoBadgeSmall(Responsive r) {
-    return Text(
-      c.estadoPrestamoLabel,
-      style: TextStyle(color: Colors.white, fontSize: r.ip(1.3)),
+  PreferredSizeWidget _buildAppBar(Responsive r) {
+    return PreferredSize(
+      preferredSize: Size.fromHeight(r.hp(7)),
+      child: Obx(() {
+        Color headerColor;
+        switch (c.estadoPrestamo) {
+          case 'vencido':   headerColor = const Color(0xFFE65100); break;
+          case 'expirado':  headerColor = const Color(0xFFB71C1C); break;
+          case 'cancelado': headerColor = ColorsApp.purpleText;    break;
+          case 'al_dia':    headerColor = const Color(0xFF2E7D32); break;
+          default:          headerColor = ColorsApp.blueNavy;
+        }
+        final isAdmin   = Get.find<SessionController>().isAdmin;
+        final cancelado = c.estadoPrestamo == 'cancelado';
+        return AppBar(
+          backgroundColor: headerColor, elevation: 0,
+          toolbarHeight: r.hp(7),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+          title: Text('Préstamo ${c.prestamo.id}',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: r.ip(1.8),
+                  fontWeight: FontWeight.w600)),
+          actions: [
+            Container(
+              margin: EdgeInsets.only(right: r.wp(2)),
+              padding: EdgeInsets.symmetric(
+                  horizontal: r.wp(2.5), vertical: r.hp(0.4)),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(r.ip(1)),
+              ),
+              child: Text(c.estadoPrestamoLabel,
+                  style: TextStyle(color: Colors.white, fontSize: r.ip(1.3))),
+            ),
+            if (isAdmin && !cancelado)
+              IconButton(
+                icon: const Icon(Icons.block, color: Colors.white),
+                tooltip: 'Cancelar préstamo',
+                onPressed: () => _showCancelarDialog(r),
+              ),
+          ],
+        );
+      }),
     );
   }
 
@@ -136,8 +154,10 @@ class LoanDetailScreen extends StatelessWidget {
             style: TextStyle(
                 fontSize: r.ip(1.5),
                 fontWeight: FontWeight.w700,
-                color: c.estadoPrestamo == 'vencido'
+                color: c.estadoPrestamo == 'expirado'
                     ? ColorsApp.redDark
+                    : c.estadoPrestamo == 'vencido'
+                    ? ColorsApp.orangeDark
                     : ColorsApp.blueNavy),
           ),
         ])),
@@ -149,7 +169,11 @@ class LoanDetailScreen extends StatelessWidget {
             minHeight: r.hp(1.2),
             backgroundColor: ColorsApp.bgPage,
             valueColor: AlwaysStoppedAnimation<Color>(
-              c.estadoPrestamo == 'vencido' ? ColorsApp.redDark : ColorsApp.blueNavy,
+              c.estadoPrestamo == 'expirado'
+                  ? ColorsApp.redDark
+                  : c.estadoPrestamo == 'vencido'
+                  ? ColorsApp.orangeDark
+                  : ColorsApp.blueNavy,
             ),
           ),
         )),
@@ -288,24 +312,34 @@ class LoanDetailScreen extends StatelessWidget {
   Widget _cuotaRow(Responsive r, Cuota cuota, bool isLast, int index) {
     Color estadoBg, estadoFg;
     IconData estadoIcon;
+    String estadoLabel;
     switch (cuota.estado) {
       case 'pagada':
         estadoBg   = ColorsApp.greenBg;
         estadoFg   = ColorsApp.greenDark;
         estadoIcon = Icons.check_circle_outline;
+        estadoLabel = 'Pagada';
         break;
       case 'vencida':
-        estadoBg   = ColorsApp.redBg;
-        estadoFg   = ColorsApp.redDark;
+        estadoBg   = ColorsApp.orangeBg;
+        estadoFg   = ColorsApp.orangeDark;
         estadoIcon = Icons.cancel_outlined;
+        estadoLabel = 'Vencida';
+        break;
+      case 'cancelado':
+        estadoBg   = ColorsApp.bgPage;
+        estadoFg   = ColorsApp.textMuted;
+        estadoIcon = Icons.block_outlined;
+        estadoLabel = 'Cancelado';
         break;
       default:
         estadoBg   = ColorsApp.blueBg;
         estadoFg   = ColorsApp.blueNavyLight;
         estadoIcon = Icons.schedule_outlined;
+        estadoLabel = 'Pendiente';
     }
 
-    final isPagable = cuota.estado != 'pagada';
+    final isPagable = cuota.estado != 'pagada' && c.estadoPrestamo != 'cancelado';
 
     return Column(children: [
       InkWell(
@@ -370,7 +404,7 @@ class LoanDetailScreen extends StatelessWidget {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(estadoIcon, size: r.ip(1.3), color: estadoFg),
                     SizedBox(width: r.wp(0.8)),
-                    Text(cuota.estado,
+                    Text(estadoLabel,
                         style: TextStyle(
                             fontSize: r.ip(1.1),
                             fontWeight: FontWeight.w600,
@@ -507,6 +541,127 @@ class LoanDetailScreen extends StatelessWidget {
         ),
       ),
       isScrollControlled: true,
+    );
+  }
+
+  void _showCancelarDialog(Responsive r) {
+    final pendiente = c.montoPendiente;
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(r.ip(1.8))),
+        contentPadding: EdgeInsets.fromLTRB(
+            r.wp(6), r.hp(2.5), r.wp(6), r.hp(1)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: EdgeInsets.all(r.ip(1.5)),
+            decoration: BoxDecoration(
+              color: ColorsApp.redBg, shape: BoxShape.circle),
+            child: Icon(Icons.block,
+                size: r.ip(3.2), color: ColorsApp.redDark),
+          ),
+          SizedBox(height: r.hp(1.5)),
+          Text('¿Cancelar préstamo?',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: r.ip(1.8),
+                  fontWeight: FontWeight.w700,
+                  color: ColorsApp.textDark)),
+          SizedBox(height: r.hp(1.5)),
+          Container(
+            padding: EdgeInsets.all(r.wp(4)),
+            decoration: BoxDecoration(
+              color: ColorsApp.bgPage,
+              borderRadius: BorderRadius.circular(r.ip(1)),
+            ),
+            child: Column(children: [
+              _dialogInfoRow(r, 'Monto total',
+                  'S/ ${c.prestamo.monto.toStringAsFixed(2)}'),
+              SizedBox(height: r.hp(0.8)),
+              _dialogInfoRow(r, 'Pendiente por pagar',
+                  'S/ ${pendiente.toStringAsFixed(2)}',
+                  valueColor: ColorsApp.redDark),
+            ]),
+          ),
+          SizedBox(height: r.hp(1.2)),
+          Text('Esta acción no se puede deshacer.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
+          SizedBox(height: r.hp(2)),
+          Obx(() => c.isLoading.value
+              ? Padding(
+                  padding: EdgeInsets.symmetric(vertical: r.hp(1)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: r.ip(2), height: r.ip(2),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.5, color: ColorsApp.redDark),
+                      ),
+                      SizedBox(width: r.wp(3)),
+                      Text('Cancelando...',
+                          style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              color: ColorsApp.textMuted)),
+                    ],
+                  ),
+                )
+              : Row(children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Get.back(),
+                      style: OutlinedButton.styleFrom(
+                        padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                        side: BorderSide(color: ColorsApp.greyInactive),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(r.ip(1))),
+                      ),
+                      child: Text('Volver',
+                          style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              color: ColorsApp.textMuted)),
+                    ),
+                  ),
+                  SizedBox(width: r.wp(3)),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: c.cancelarPrestamo,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ColorsApp.redDark,
+                        padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(r.ip(1))),
+                      ),
+                      child: Text('Sí, cancelar',
+                          style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white)),
+                    ),
+                  ),
+                ])),
+        ]),
+      ),
+      barrierDismissible: false,
+    );
+  }
+
+  Widget _dialogInfoRow(Responsive r, String label, String value,
+      {Color? valueColor}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label,
+            style: TextStyle(
+                fontSize: r.ip(1.3), color: ColorsApp.textMuted)),
+        Text(value,
+            style: TextStyle(
+                fontSize: r.ip(1.4),
+                fontWeight: FontWeight.w700,
+                color: valueColor ?? ColorsApp.textDark)),
+      ],
     );
   }
 }

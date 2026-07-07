@@ -11,7 +11,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final LoginController _c = Get.put(LoginController());
 
   bool _obscurePassword = true;
@@ -22,6 +22,9 @@ class _LoginScreenState extends State<LoginScreen>
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
 
+  late AnimationController _loadingAnimController;
+  late Animation<double> _loadingAnim;
+
   @override
   void initState() {
     super.initState();
@@ -29,23 +32,48 @@ class _LoginScreenState extends State<LoginScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-    _fadeAnim  = CurvedAnimation(parent: _animController, curve: Curves.easeIn);
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeIn);
     _slideAnim = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic));
+        .animate(CurvedAnimation(
+            parent: _animController, curve: Curves.easeOutCubic));
     _animController.forward();
+
+    _loadingAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+    _loadingAnim = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+          parent: _loadingAnimController, curve: Curves.easeInOut),
+    );
   }
 
   @override
   void dispose() {
     _animController.dispose();
+    _loadingAnimController.dispose();
     super.dispose();
   }
 
   Future<void> _login() async {
-    setState(() { _errorMessage = null; _isLoading = true; });
+    FocusScope.of(context).unfocus();
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = null;
+      _isLoading = true;
+    });
+    _loadingAnimController.repeat(reverse: true);
     final error = await _c.login();
-    if (mounted && error != null) {
-      setState(() { _isLoading = false; _errorMessage = error; });
+    if (mounted) {
+      _loadingAnimController.stop();
+      _loadingAnimController.reset();
+      if (error != null) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = error;
+        });
+      }
     }
   }
 
@@ -66,9 +94,11 @@ class _LoginScreenState extends State<LoginScreen>
         child: Stack(
           children: [
             Positioned(
-              top: -r.hp(8), right: -r.wp(12),
+              top: -r.hp(8),
+              right: -r.wp(12),
               child: Container(
-                width: r.wp(52), height: r.wp(52),
+                width: r.wp(52),
+                height: r.wp(52),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white.withValues(alpha: 0.08),
@@ -76,9 +106,11 @@ class _LoginScreenState extends State<LoginScreen>
               ),
             ),
             Positioned(
-              bottom: -r.hp(10), left: -r.wp(14),
+              bottom: -r.hp(10),
+              left: -r.wp(14),
               child: Container(
-                width: r.wp(66), height: r.wp(66),
+                width: r.wp(66),
+                height: r.wp(66),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white.withValues(alpha: 0.06),
@@ -87,7 +119,8 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: r.wp(7)),
+                padding: EdgeInsets.symmetric(
+                    horizontal: r.wp(7), vertical: r.hp(4)),
                 child: FadeTransition(
                   opacity: _fadeAnim,
                   child: SlideTransition(
@@ -95,136 +128,190 @@ class _LoginScreenState extends State<LoginScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Logo
-                        Container(
-                          width: r.ip(10), height: r.ip(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white, shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: r.ip(2), offset: Offset(0, r.hp(1)),
+                        // Card con logo flotante en el borde superior
+                        Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.topCenter,
+                          children: [
+                            // Tarjeta flotante
+                            Container(
+                              width: double.infinity,
+                              margin: EdgeInsets.only(top: r.hp(6)),
+                              clipBehavior: Clip.antiAlias,
+                              padding: EdgeInsets.only(
+                                left: r.wp(7),
+                                right: r.wp(7),
+                                top: r.hp(6),
                               ),
-                            ],
-                          ),
-                          child: ClipOval(
-                            child: Image.asset(
-                              'assets/img/logo.jpeg',
-                              width: r.ip(10), height: r.ip(10), fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: r.hp(2.5)),
-                        Text('COLPERU', style: TextStyle(
-                          color: Colors.white, fontSize: r.ip(3.2),
-                          fontWeight: FontWeight.w800, letterSpacing: 4,
-                        )),
-                        SizedBox(height: r.hp(0.8)),
-                        Text('Inicia sesión para continuar', style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75), fontSize: r.ip(1.6),
-                        )),
-                        SizedBox(height: r.hp(4)),
-
-                        // Tarjeta formulario
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(r.wp(7)),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(r.ip(2.5)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: r.ip(3), offset: Offset(0, r.hp(1.5)),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Correo
-                              _label(r, 'Correo electrónico'),
-                              SizedBox(height: r.hp(1)),
-                              _textField(r,
-                                controller: _c.emailCtrl,
-                                hint: 'Ingresa tu correo',
-                                icon: Icons.email_outlined,
-                                keyboardType: TextInputType.emailAddress,
-                              ),
-                              SizedBox(height: r.hp(2.5)),
-
-                              // Contraseña
-                              _label(r, 'Contraseña'),
-                              SizedBox(height: r.hp(1)),
-                              _textField(r,
-                                controller: _c.passCtrl,
-                                hint: 'Ingresa tu contraseña',
-                                icon: Icons.lock_outline_rounded,
-                                obscure: _obscurePassword,
-                                suffix: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off_outlined
-                                        : Icons.visibility_outlined,
-                                    color: Colors.grey, size: r.ip(2.4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius:
+                                    BorderRadius.circular(r.ip(2.5)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.15),
+                                    blurRadius: r.ip(3),
+                                    offset: Offset(0, r.hp(1.5)),
                                   ),
-                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                                ),
+                                ],
                               ),
-
-                              // Error
-                              if (_errorMessage != null) ...[
-                                SizedBox(height: r.hp(1.5)),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: r.wp(3), vertical: r.hp(1.2)),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red.shade50,
-                                    borderRadius: BorderRadius.circular(r.ip(1.1)),
-                                    border: Border.all(color: Colors.red.shade200),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(height: r.hp(4)),
+                                  Text(
+                                    'BIENVENIDO',
+                                    style: TextStyle(
+                                      color: Colors.black,
+                                      fontSize: r.ip(3.2),
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'TitilliumWeb',
+                                    ),
                                   ),
-                                  child: Row(children: [
-                                    Icon(Icons.error_outline_rounded,
-                                        color: Colors.red.shade600, size: r.ip(2)),
-                                    SizedBox(width: r.wp(2)),
-                                    Expanded(child: Text(_errorMessage!,
+                                  SizedBox(height: r.hp(3.5)),
+
+                                  _label(r, 'Correo electrónico'),
+                                  SizedBox(height: r.hp(1)),
+                                  _textField(
+                                    r,
+                                    controller: _c.emailCtrl,
+                                    hint: 'Ingresa tu correo',
+                                    icon: Icons.email_outlined,
+                                    keyboardType: TextInputType.emailAddress,
+                                  ),
+                                  SizedBox(height: r.hp(2.5)),
+
+                                  _label(r, 'Contraseña'),
+                                  SizedBox(height: r.hp(1)),
+                                  _textField(
+                                    r,
+                                    controller: _c.passCtrl,
+                                    hint: 'Ingresa tu contraseña',
+                                    icon: Icons.lock_outline_rounded,
+                                    obscure: _obscurePassword,
+                                    suffix: IconButton(
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_off_outlined
+                                            : Icons.visibility_outlined,
+                                        color: Colors.grey,
+                                        size: r.ip(2.4),
+                                      ),
+                                      onPressed: () => setState(() =>
+                                          _obscurePassword = !_obscurePassword),
+                                    ),
+                                  ),
+
+                                  if (_errorMessage != null) ...[
+                                    SizedBox(height: r.hp(1.5)),
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: r.wp(3),
+                                          vertical: r.hp(1.2)),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red.shade50,
+                                        borderRadius:
+                                            BorderRadius.circular(r.ip(1.1)),
+                                        border: Border.all(
+                                            color: Colors.red.shade200),
+                                      ),
+                                      child: Row(children: [
+                                        Icon(Icons.error_outline_rounded,
+                                            color: Colors.red.shade600,
+                                            size: r.ip(2)),
+                                        SizedBox(width: r.wp(2)),
+                                        Expanded(
+                                            child: Text(_errorMessage!,
+                                                style: TextStyle(
+                                                  color: Colors.red.shade700,
+                                                  fontSize: r.ip(1.5),
+                                                  fontFamily: 'TitilliumWeb',
+                                                ))),
+                                      ]),
+                                    ),
+                                  ],
+
+                                  SizedBox(height: r.hp(3.5)),
+
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: r.hp(6.5),
+                                    child: ElevatedButton(
+                                      onPressed: _isLoading ? null : _login,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFF1565C0),
+                                        foregroundColor: Colors.white,
+                                        disabledBackgroundColor:
+                                            const Color(0xFF1565C0)
+                                                .withValues(alpha: 0.6),
+                                        disabledForegroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(
+                                                    r.ip(4))),
+                                        elevation: 4,
+                                      ),
+                                      child: Text(
+                                        'Iniciar Sesión',
                                         style: TextStyle(
-                                          color: Colors.red.shade700, fontSize: r.ip(1.5)))),
-                                  ]),
-                                ),
-                              ],
-
-                              SizedBox(height: r.hp(3.5)),
-
-                              // Botón
-                              SizedBox(
-                                width: double.infinity, height: r.hp(6.5),
-                                child: ElevatedButton(
-                                  onPressed: _isLoading ? null : _login,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF1565C0),
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(r.ip(1.5))),
-                                    elevation: 4,
+                                          fontSize: r.ip(1.9),
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: 'TitilliumWeb',
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  child: _isLoading
-                                      ? SizedBox(
-                                          width: r.ip(2.5), height: r.ip(2.5),
-                                          child: const CircularProgressIndicator(
-                                            color: Colors.white, strokeWidth: 2.5))
-                                      : Text('Iniciar Sesión', style: TextStyle(
-                                          fontSize: r.ip(1.9), fontWeight: FontWeight.w700)),
-                                ),
-                              ),
 
-                            ],
-                          ),
+                                  SizedBox(height: r.hp(2)),
+                                  Image.asset(
+                                    'assets/img/capirabara 2.png',
+                                    width: r.wp(20),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // Logo montado sobre el borde superior de la tarjeta
+                            Image.asset(
+                              'assets/img/logoSF.png',
+                              width: r.wp(60),
+                            ),
+                          ],
                         ),
 
-                        SizedBox(height: r.hp(3)),
-                        Text('v1.0.0', style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.4), fontSize: r.ip(1.3))),
+                        // Capibara caminando — visible solo durante el login
+                        if (_isLoading) ...[
+                          SizedBox(height: r.hp(2)),
+                          AnimatedBuilder(
+                            animation: _loadingAnim,
+                            builder: (ctx, _) {
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Align(
+                                    alignment: Alignment(
+                                        _loadingAnim.value * 2 - 1, 0),
+                                    child: Image.asset(
+                                      'assets/img/capibara 1.png',
+                                      width: r.wp(8),
+                                    ),
+                                  ),
+                                  SizedBox(height: r.hp(0.5)),
+                                  Container(
+                                    height: 3,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.5),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -237,10 +324,19 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _label(Responsive r, String text) => Text(text, style: TextStyle(
-    fontSize: r.ip(1.5), fontWeight: FontWeight.w600,
-    color: const Color(0xFF37474F), letterSpacing: 0.5,
-  ));
+  Widget _label(Responsive r, String text) => Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: r.ip(1.5),
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF37474F),
+            letterSpacing: 0.5,
+            fontFamily: 'TitilliumWeb',
+          ),
+        ),
+      );
 
   Widget _textField(
     Responsive r, {
@@ -255,11 +351,13 @@ class _LoginScreenState extends State<LoginScreen>
       controller: controller,
       obscureText: obscure,
       keyboardType: keyboardType,
-      style: TextStyle(fontSize: r.ip(1.7)),
+      style: TextStyle(fontSize: r.ip(1.7), fontFamily: 'TitilliumWeb'),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(fontSize: r.ip(1.6)),
-        prefixIcon: Icon(icon, color: const Color(0xFF1976D2), size: r.ip(2.4)),
+        hintStyle:
+            TextStyle(fontSize: r.ip(1.6), fontFamily: 'TitilliumWeb'),
+        prefixIcon: Icon(icon,
+            color: const Color(0xFF1976D2), size: r.ip(2.4)),
         suffixIcon: suffix,
         filled: true,
         fillColor: const Color(0xFFF5F7FA),
@@ -269,9 +367,11 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(r.ip(1.3)),
-          borderSide: const BorderSide(color: Color(0xFF1976D2), width: 1.5),
+          borderSide:
+              const BorderSide(color: Color(0xFF1976D2), width: 1.5),
         ),
-        contentPadding: EdgeInsets.symmetric(vertical: r.hp(2), horizontal: r.wp(4)),
+        contentPadding: EdgeInsets.symmetric(
+            vertical: r.hp(2), horizontal: r.wp(4)),
       ),
     );
   }

@@ -27,7 +27,7 @@ class ClientScreen extends StatelessWidget {
       appBar: _buildAppBar(r),
       floatingActionButton: FloatingActionButton(
         backgroundColor: ColorsApp.blueNavy,
-        onPressed: () => Get.toNamed('/clientes/crear'),
+        onPressed: () => Get.toNamed('/clientes/crear')?.then((_) => c.loadClients()),
         child: const Icon(Icons.add, color: Colors.white),
       ),
       body: Column(
@@ -259,11 +259,32 @@ class ClientScreen extends StatelessWidget {
     final avatarBg  = _workerColors[colorIdx];
     final avatarFg  = _workerTextColors[colorIdx];
 
-    Color estadoBg, estadoFg;
+    Color accentColor, estadoBg, estadoFg;
     switch (client.estado) {
-      case 'moroso':   estadoBg = ColorsApp.redBg;   estadoFg = ColorsApp.redDark;   break;
-      case 'solvente': estadoBg = ColorsApp.blueBg;  estadoFg = ColorsApp.blueNavy;  break;
-      default:         estadoBg = ColorsApp.greenBg; estadoFg = ColorsApp.greenDark; // al_dia
+      case 'expirado':
+        accentColor = ColorsApp.redDark;
+        estadoBg    = ColorsApp.redBg;
+        estadoFg    = ColorsApp.redDark;
+        break;
+      case 'moroso':
+        accentColor = const Color(0xFFE65100);
+        estadoBg    = ColorsApp.orangeBg;
+        estadoFg    = ColorsApp.orangeDark;
+        break;
+      case 'solvente':
+        accentColor = ColorsApp.blueNavy;
+        estadoBg    = ColorsApp.blueBg;
+        estadoFg    = ColorsApp.blueNavy;
+        break;
+      case 'al_dia':
+        accentColor = ColorsApp.greenDark;
+        estadoBg    = ColorsApp.greenBg;
+        estadoFg    = ColorsApp.greenDark;
+        break;
+      default:
+        accentColor = ColorsApp.greyInactive;
+        estadoBg    = ColorsApp.bgPage;
+        estadoFg    = ColorsApp.textMuted;
     }
 
     return GestureDetector(
@@ -272,81 +293,197 @@ class ClientScreen extends StatelessWidget {
         c.loadClients();
       },
       child: Container(
-      padding: EdgeInsets.all(r.wp(3.5)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(r.ip(1.4)),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(r.ip(1.4)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.07),
+              blurRadius: r.ip(1.5),
+              offset: Offset(0, r.hp(0.5)),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(r.ip(1.4)),
+          child: IntrinsicHeight(
+            child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Borde izquierdo coloreado por estado
+              Container(width: r.wp(1.2), color: accentColor),
+              // Contenido
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(r.wp(3), r.wp(3), r.wp(3.5), r.wp(2.5)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        // Avatar
+                        Container(
+                          width: r.ip(5.8), height: r.ip(5.8),
+                          decoration: BoxDecoration(color: avatarBg, shape: BoxShape.circle),
+                          alignment: Alignment.center,
+                          child: Text(client.initials, style: TextStyle(
+                            fontSize: r.ip(2), fontWeight: FontWeight.w700, color: avatarFg)),
+                        ),
+                        SizedBox(width: r.wp(3)),
+                        // Info principal
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(client.nombre,
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: r.ip(1.6), fontWeight: FontWeight.w700,
+                                color: ColorsApp.textDark)),
+                            SizedBox(height: r.hp(0.4)),
+                            Row(children: [
+                              Icon(Icons.person_outline, size: r.ip(1.3), color: ColorsApp.textMuted),
+                              SizedBox(width: r.wp(1)),
+                              Expanded(child: Text(client.cobrador,
+                                maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted))),
+                            ]),
+                            SizedBox(height: r.hp(0.2)),
+                            Row(children: [
+                              Icon(Icons.badge_outlined, size: r.ip(1.3), color: ColorsApp.textMuted),
+                              SizedBox(width: r.wp(1)),
+                              Text(client.dni,
+                                style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
+                            ]),
+                          ]),
+                        ),
+                        // Estado + monto
+                        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          if (client.estado.isNotEmpty)
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: r.wp(2), vertical: r.hp(0.3)),
+                              decoration: BoxDecoration(
+                                color: estadoBg,
+                                borderRadius: BorderRadius.circular(r.ip(0.5))),
+                              child: Text(client.estadoLabel, style: TextStyle(
+                                fontSize: r.ip(1.1), fontWeight: FontWeight.w600,
+                                color: estadoFg)),
+                            ),
+                          if (client.totalPrestado.isNotEmpty) ...[
+                            SizedBox(height: r.hp(0.5)),
+                            Text(client.totalPrestado, style: TextStyle(
+                              fontSize: r.ip(1.45), fontWeight: FontWeight.w700,
+                              color: ColorsApp.textDark)),
+                          ],
+                        ]),
+                      ]),
+                      SizedBox(height: r.hp(1)),
+                      Divider(height: 0, thickness: 0.5,
+                          color: Colors.black.withValues(alpha: 0.06)),
+                      SizedBox(height: r.hp(0.8)),
+                      // Pie: conteo de préstamos + acciones
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (client.prestamosCount > 0)
+                            Row(children: [
+                              Icon(Icons.receipt_long_outlined,
+                                  size: r.ip(1.4), color: ColorsApp.textMuted),
+                              SizedBox(width: r.wp(1)),
+                              Text(
+                                '${client.prestamosCount} '
+                                'préstamo${client.prestamosCount > 1 ? 's' : ''}',
+                                style: TextStyle(
+                                    fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
+                            ])
+                          else
+                            const SizedBox(),
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            GestureDetector(
+                              onTap: () => Get.toNamed('/clientes/editar', arguments: client),
+                              child: Container(
+                                width: r.ip(3.2), height: r.ip(3.2),
+                                decoration: BoxDecoration(
+                                  color: ColorsApp.blueBg,
+                                  borderRadius: BorderRadius.circular(r.ip(0.6))),
+                                child: Icon(Icons.edit_outlined,
+                                    size: r.ip(1.6), color: ColorsApp.blueNavy),
+                              ),
+                            ),
+                            SizedBox(width: r.wp(1.5)),
+                            GestureDetector(
+                              onTap: () => _confirmDelete(client),
+                              child: Container(
+                                width: r.ip(3.2), height: r.ip(3.2),
+                                decoration: BoxDecoration(
+                                  color: ColorsApp.redBg,
+                                  borderRadius: BorderRadius.circular(r.ip(0.6))),
+                                child: Icon(Icons.delete_outline,
+                                    size: r.ip(1.6), color: ColorsApp.redDark),
+                              ),
+                            ),
+                          ]),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          ),
+        ),
       ),
-      child: Row(children: [
-        Container(
-          width: r.ip(5.2), height: r.ip(5.2),
-          decoration: BoxDecoration(color: avatarBg, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text(client.initials, style: TextStyle(
-            fontSize: r.ip(1.7), fontWeight: FontWeight.w700, color: avatarFg)),
-        ),
-        SizedBox(width: r.wp(3)),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(client.nombre, style: TextStyle(
-              fontSize: r.ip(1.55), fontWeight: FontWeight.w600, color: ColorsApp.textDark)),
-            SizedBox(height: r.hp(0.3)),
-            Row(children: [
-              Icon(Icons.person_outline, size: r.ip(1.3), color: ColorsApp.textMuted),
-              SizedBox(width: r.wp(1)),
-              Text(client.cobrador, style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
-            ]),
-            SizedBox(height: r.hp(0.2)),
-            Row(children: [
-              Icon(Icons.badge_outlined, size: r.ip(1.3), color: ColorsApp.textMuted),
-              SizedBox(width: r.wp(1)),
-              Text(client.dni, style: TextStyle(fontSize: r.ip(1.25), color: ColorsApp.textMuted)),
-            ]),
-          ]),
-        ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          if (client.totalPrestado.isNotEmpty)
-            Text(client.totalPrestado, style: TextStyle(
-              fontSize: r.ip(1.5), fontWeight: FontWeight.w700, color: ColorsApp.textDark)),
-          SizedBox(height: r.hp(0.4)),
-          if (client.estado.isNotEmpty)
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: r.wp(2), vertical: r.hp(0.3)),
-              decoration: BoxDecoration(
-                color: estadoBg, borderRadius: BorderRadius.circular(r.ip(0.5))),
-              child: Text(client.estadoLabel, style: TextStyle(
-                fontSize: r.ip(1.1), fontWeight: FontWeight.w600, color: estadoFg)),
-            ),
-          SizedBox(height: r.hp(0.5)),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            GestureDetector(
-              onTap: () => Get.toNamed('/clientes/editar', arguments: client),
-              child: Container(
-                width: r.ip(3.2), height: r.ip(3.2),
-                decoration: BoxDecoration(
-                  color: ColorsApp.blueBg, borderRadius: BorderRadius.circular(r.ip(0.6))),
-                child: Icon(Icons.edit_outlined, size: r.ip(1.6), color: ColorsApp.blueNavy),
-              ),
-            ),
-            SizedBox(width: r.wp(1.5)),
-            GestureDetector(
-              onTap: () => _confirmDelete(client),
-              child: Container(
-                width: r.ip(3.2), height: r.ip(3.2),
-                decoration: BoxDecoration(
-                  color: ColorsApp.redBg, borderRadius: BorderRadius.circular(r.ip(0.6))),
-                child: Icon(Icons.delete_outline, size: r.ip(1.6), color: ColorsApp.redDark),
-              ),
-            ),
-          ]),
-        ]),
-      ]),
-    ));
+    );
   }
 
   void _confirmDelete(Cliente client) {
     final r = Responsive.of(Get.context!);
+
+    if (client.prestamosCount > 0) {
+      Get.dialog(
+        Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.ip(2))),
+          backgroundColor: Colors.white,
+          child: Padding(
+            padding: EdgeInsets.all(r.wp(6)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: r.ip(7), height: r.ip(7),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF3E0), shape: BoxShape.circle),
+                  child: Icon(Icons.warning_amber_rounded, size: r.ip(3.5), color: const Color(0xFFF57C00)),
+                ),
+                SizedBox(height: r.hp(2)),
+                Text('No se puede eliminar',
+                    style: TextStyle(fontSize: r.ip(1.9), fontWeight: FontWeight.w700, color: ColorsApp.textDark)),
+                SizedBox(height: r.hp(1)),
+                Text(
+                  '${client.nombre} tiene ${client.prestamosCount} préstamo${client.prestamosCount > 1 ? 's' : ''} registrado${client.prestamosCount > 1 ? 's' : ''}. Cancele los préstamos antes de eliminar al cliente.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: r.ip(1.35), color: ColorsApp.textMuted, height: 1.4),
+                ),
+                SizedBox(height: r.hp(2.5)),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Get.back(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ColorsApp.blueNavy, elevation: 0,
+                      padding: EdgeInsets.symmetric(vertical: r.hp(1.5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.ip(1))),
+                    ),
+                    child: Text('Entendido',
+                        style: TextStyle(fontSize: r.ip(1.4), fontWeight: FontWeight.w600, color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        barrierDismissible: true,
+      );
+      return;
+    }
     Get.dialog(
       Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.ip(2))),

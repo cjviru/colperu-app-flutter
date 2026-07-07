@@ -190,7 +190,7 @@ class _SplashState extends State<SplashScrenn> with TickerProviderStateMixin {
                           padding: EdgeInsets.all(r.ip(1.8)),
                           child: ClipOval(
                             child: Image.asset(
-                              'assets/img/logo.jpeg',
+                              'assets/img/logoSF.png',
                               fit: BoxFit.contain,
                             ),
                           ),
@@ -213,6 +213,7 @@ class _SplashState extends State<SplashScrenn> with TickerProviderStateMixin {
                           fontSize: r.ip(3.4),
                           fontWeight: FontWeight.w900,
                           letterSpacing: r.ip(0.9),
+                          fontFamily: 'TitilliumWeb',
                         ),
                       ),
                     ),
@@ -265,6 +266,17 @@ class _SplashState extends State<SplashScrenn> with TickerProviderStateMixin {
               right: r.wp(14),
               child: Column(
                 children: [
+                  AnimatedBuilder(
+                    animation: _progressCtrl,
+                    builder: (_, __) => Align(
+                      alignment: Alignment(_progressCtrl.value * 2 - 1, 0),
+                      child: Image.asset(
+                        'assets/img/capibara 1.png',
+                        width: r.wp(8),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: r.hp(0.5)),
                   AnimatedBuilder(
                     animation: _progressCtrl,
                     builder: (_, __) => ClipRRect(

@@ -76,20 +76,18 @@ class HomeController extends GetxController with WidgetsBindingObserver {
           ? (rawData['data'] ?? rawData['clientes'] ?? []) as List
           : (rawData as List? ?? []);
 
-      int    morosos       = 0;
       int    vencidosCount = 0;
       double totalMonto    = 0.0;
       final prestamosRows  = <Map<String, String>>[];
+      final clientesConCuotasVencidas = <String>{};
 
       for (final raw in rawList) {
-        final c             = raw as Map<String, dynamic>;
-        final estadoCliente = c['estado'] as String? ?? '';
-        final emp           = c['empleado'] as Map<String, dynamic>?;
-        final cobrador      = emp != null
+        final c        = raw as Map<String, dynamic>;
+        final clientId = c['id'].toString();
+        final emp      = c['empleado'] as Map<String, dynamic>?;
+        final cobrador = emp != null
             ? '${emp['nombre'] ?? ''} ${emp['apellido'] ?? ''}'.trim()
             : '';
-
-        if (estadoCliente == 'moroso') morosos++;
 
         for (final p in (c['prestamos'] as List? ?? [])) {
           final pm     = p as Map<String, dynamic>;
@@ -97,10 +95,13 @@ class HomeController extends GetxController with WidgetsBindingObserver {
           final monto  = _parseDouble(pm['monto']);
 
           if (estado != 'cancelado') totalMonto += monto;
-          if (estado == 'vencido')   vencidosCount++;
+          if (estado == 'expirado')  vencidosCount++;
+          if (estado == 'vencido' || estado == 'expirado') {
+            clientesConCuotasVencidas.add(clientId);
+          }
 
           prestamosRows.add({
-            'cliente':  c['nombre']  as String? ?? '',
+            'cliente':  '${c['nombres'] ?? ''} ${c['apellidos'] ?? ''}'.trim(),
             'cobrador': cobrador,
             'monto':    'S/ ${monto.toStringAsFixed(2)}',
             'estado':   _estadoLabel(estado),
@@ -143,7 +144,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
 
       // Asignar observables
       totalPrestado.value   = 'S/ ${_formatMonto(totalMonto)}';
-      clientesMorosos.value = morosos.toString();
+      clientesMorosos.value = clientesConCuotasVencidas.length.toString();
       vencidos.value        = vencidosCount.toString();
       totalClientes.value   = rawList.length.toString();
       ultimosCobros.assignAll(latest);

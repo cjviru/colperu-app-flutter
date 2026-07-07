@@ -25,7 +25,9 @@ class ClientEditScreen extends StatelessWidget {
               _sectionLabel(r, 'Datos personales'),
               SizedBox(height: r.hp(1.2)),
               _card(r, children: [
-                _field(r, controller: c.nombreCtrl,    label: 'Nombre completo', hint: 'Ej. Rosa Huanca',  icon: Icons.person_outline,        required: true),
+                _field(r, controller: c.nombresCtrl,   label: 'Nombres',         hint: 'Ej. Rosa María',   icon: Icons.person_outline,        required: true),
+                _divider(),
+                _field(r, controller: c.apellidosCtrl, label: 'Apellidos',        hint: 'Ej. Huanca López', icon: Icons.person_outline,        required: true),
                 _divider(),
                 _field(r, controller: c.dniCtrl,       label: 'DNI',             hint: '8 dígitos',        icon: Icons.badge_outlined,        required: true, keyboardType: TextInputType.number, maxLength: 8),
                 _divider(),
@@ -52,10 +54,11 @@ class ClientEditScreen extends StatelessWidget {
   PreferredSizeWidget _buildAppBar(Responsive r) => AppBar(
     backgroundColor: ColorsApp.blueNavy, elevation: 0,
     toolbarHeight: r.hp(7),
-    leading: IconButton(
-      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-      onPressed: () => Get.back(),
-    ),
+    leading: Obx(() => IconButton(
+      icon: Icon(Icons.arrow_back_ios_new,
+          color: c.isLoading.value ? Colors.white38 : Colors.white),
+      onPressed: c.isLoading.value ? null : () => Get.back(),
+    )),
     title: Text('Editar cliente', style: TextStyle(
       color: Colors.white, fontSize: r.ip(2), fontWeight: FontWeight.w700)),
   );

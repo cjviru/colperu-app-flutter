@@ -31,9 +31,17 @@ class LoanCreateScreen extends StatelessWidget {
               _card(r, children: [
                 _field(r,
                   controller: c.montoCtrl,
-                  label: 'Monto total (S/)',
-                  hint: 'Ej. 2500',
+                  label: 'Monto total',
+                  hint: 'Ingrese el monto total del préstamo',
                   icon: Icons.attach_money_outlined,
+                  prefixIconOverride: Center(
+                    widthFactor: 1,
+                    child: Text('S/',
+                        style: TextStyle(
+                            fontSize: r.ip(1.6),
+                            fontWeight: FontWeight.w800,
+                            color: ColorsApp.textMuted)),
+                  ),
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) return 'El monto es requerido';
@@ -46,7 +54,7 @@ class LoanCreateScreen extends StatelessWidget {
                 _field(r,
                   controller: c.totalCuotasCtrl,
                   label: 'Total de cuotas',
-                  hint: 'Ej. 12',
+                  hint: 'Ingrese el número de cuotas',
                   icon: Icons.layers_outlined,
                   keyboardType: TextInputType.number,
                   validator: (v) {
@@ -88,10 +96,11 @@ class LoanCreateScreen extends StatelessWidget {
   PreferredSizeWidget _buildAppBar(Responsive r) => AppBar(
     backgroundColor: ColorsApp.blueNavy, elevation: 0,
     toolbarHeight: r.hp(7),
-    leading: IconButton(
-      icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-      onPressed: () => Get.back(),
-    ),
+    leading: Obx(() => IconButton(
+      icon: Icon(Icons.arrow_back_ios_new,
+          color: c.isLoading.value ? Colors.white38 : Colors.white),
+      onPressed: c.isLoading.value ? null : () => Get.back(),
+    )),
     title: Text('Nuevo préstamo',
         style: TextStyle(color: Colors.white, fontSize: r.ip(2), fontWeight: FontWeight.w700)),
   );
@@ -145,6 +154,7 @@ class LoanCreateScreen extends StatelessWidget {
     required String label,
     required String hint,
     required IconData icon,
+    Widget? prefixIconOverride,
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
@@ -156,7 +166,7 @@ class LoanCreateScreen extends StatelessWidget {
         style: TextStyle(fontSize: r.ip(1.5), color: ColorsApp.textDark),
         decoration: InputDecoration(
           labelText: label, hintText: hint,
-          prefixIcon: Icon(icon, size: r.ip(2), color: ColorsApp.textMuted),
+          prefixIcon: prefixIconOverride ?? Icon(icon, size: r.ip(2), color: ColorsApp.textMuted),
           border: InputBorder.none,
           errorStyle: TextStyle(fontSize: r.ip(1.2), color: Colors.red.shade600),
           labelStyle: TextStyle(fontSize: r.ip(1.4), color: ColorsApp.textMuted),
@@ -184,7 +194,7 @@ class LoanCreateScreen extends StatelessWidget {
               Text(
                 tiene
                     ? 'S/ ${c.montoCuota.value.toStringAsFixed(2)}'
-                    : 'Ingresa monto y cuotas',
+                    : 'Se calculará automáticamente',
                 style: TextStyle(
                   fontSize: r.ip(1.6),
                   fontWeight: tiene ? FontWeight.w600 : FontWeight.normal,

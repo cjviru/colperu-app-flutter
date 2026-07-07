@@ -81,6 +81,14 @@ class PrestamosProvider {
     }
   }
 
+  Future<void> cancelar(String id) async {
+    try {
+      await _dio.patch('/prestamos/$id', data: {'estado': 'cancelado'});
+    } on DioException catch (e) {
+      throw ApiProvider.parseError(e);
+    }
+  }
+
   // ── Cuotas ─────────────────────────────────────────────────────────────────
 
   Future<List<Cuota>> getCuotas(String prestamoId) async {

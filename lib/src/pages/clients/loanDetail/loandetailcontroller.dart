@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/prestamo_model.dart';
 import '../../../providers/prestamos_provider.dart';
+import '../clientDetail/clientdetailcontroller.dart';
 
 class LoanDetailController extends GetxController {
   final _provider = PrestamosProvider();
@@ -22,11 +24,25 @@ class LoanDetailController extends GetxController {
 
   // Estado calculado desde las cuotas en vivo (se actualiza tras cada pago).
   String get estadoPrestamo {
-    if (cuotas.isEmpty) return prestamo.computedEstado;
+    final cuotasList = cuotas.toList();
+    if (prestamo.estado == 'cancelado') return 'cancelado';
+    if (cuotasList.isEmpty) return prestamo.computedEstado;
     if (prestamo.totalCuotas > 0 && cuotasPagadasCount >= prestamo.totalCuotas) {
       return 'cancelado';
     }
-    if (cuotas.any((c) => c.estado == 'vencida')) return 'vencido';
+    if (prestamo.fechaFin.isNotEmpty) {
+      try {
+        final fin  = DateTime.parse(prestamo.fechaFin);
+        final hoy  = DateTime.now();
+        final hoyN = DateTime(hoy.year, hoy.month, hoy.day);
+        if (DateTime(fin.year, fin.month, fin.day).isBefore(hoyN)) {
+          final tieneImpaga = cuotasList.any(
+              (c) => c.estado != 'pagada' && c.estado != 'cancelado');
+          if (tieneImpaga) return 'expirado';
+        }
+      } catch (_) {}
+    }
+    if (cuotasList.any((c) => c.estado == 'vencida')) return 'vencido';
     return 'al_dia';
   }
 
@@ -34,6 +50,7 @@ class LoanDetailController extends GetxController {
     switch (estadoPrestamo) {
       case 'al_dia':    return 'Al día';
       case 'vencido':   return 'Vencido';
+      case 'expirado':  return 'Expirado';
       case 'cancelado': return 'Cancelado';
       default:          return estadoPrestamo;
     }
@@ -59,6 +76,34 @@ class LoanDetailController extends GetxController {
     }
   }
 
+  double get montoPendiente =>
+      (prestamo.totalCuotas - prestamo.cuotasPagadas) * prestamo.montoCuota;
+
+  Future<void> cancelarPrestamo() async {
+    isLoading.value = true;
+    errorMsg.value  = '';
+    try {
+      await _provider.cancelar(prestamo.id);
+      try { Get.find<ClientDetailController>().loadPrestamos(); } catch (_) {}
+      Get.back();  // cierra diálogo
+      Get.back();  // regresa a detalle del cliente
+      Get.snackbar(
+        'Préstamo cancelado',
+        'El préstamo fue cancelado exitosamente',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF4A148C),
+        colorText: const Color(0xFFFFFFFF),
+        duration: const Duration(seconds: 3),
+        icon: const Icon(Icons.block, color: Color(0xFFFFFFFF)),
+      );
+    } catch (e) {
+      errorMsg.value  = e.toString();
+      isLoading.value = false;
+      Get.back();
+      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+    }
+  }
+
   Future<void> pagarCuota(int index) async {
     final cuota = cuotas[index];
     if (cuota.estado == 'pagada') return;
@@ -76,6 +121,7 @@ class LoanDetailController extends GetxController {
         {'estado': 'pagada', 'fecha_pago': fechaHoy},
       );
       await loadCuotas();
+      try { Get.find<ClientDetailController>().loadPrestamos(); } catch (_) {}
     } catch (e) {
       errorMsg.value  = e.toString();
       isLoading.value = false;

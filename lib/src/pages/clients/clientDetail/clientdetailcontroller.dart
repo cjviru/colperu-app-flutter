@@ -20,13 +20,16 @@ class ClientDetailController extends GetxController {
   }
 
   String get estadoCliente {
-    if (prestamos.any((p) => p.computedEstado == 'vencido')) return 'moroso';
-    if (prestamos.any((p) => p.computedEstado == 'al_dia'))  return 'al_dia';
+    final activos = prestamos.where((p) => p.computedEstado != 'cancelado').toList();
+    if (activos.any((p) => p.computedEstado == 'expirado')) return 'expirado';
+    if (activos.any((p) => p.computedEstado == 'vencido'))  return 'moroso';
+    if (activos.any((p) => p.computedEstado == 'al_dia'))   return 'al_dia';
     return 'solvente';
   }
 
   String get estadoClienteLabel {
     switch (estadoCliente) {
+      case 'expirado': return 'Expirado';
       case 'moroso':   return 'Moroso';
       case 'solvente': return 'Solvente';
       default:         return 'Al día';

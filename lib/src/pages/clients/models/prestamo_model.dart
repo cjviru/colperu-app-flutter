@@ -29,17 +29,28 @@ class Prestamo {
   // Estado calculado en el frontend porque el backend no actualiza el campo.
   // Usa cuotasPagadas/totalCuotas y el calendario de pagos para determinarlo.
   String get computedEstado {
+    if (estado == 'cancelado') return 'cancelado';
     if (totalCuotas > 0 && cuotasPagadas >= totalCuotas) return 'cancelado';
-    if (fechaInicio.isNotEmpty && cuotasPagadas < totalCuotas) {
-      try {
-        final inicio = DateTime.parse(fechaInicio);
-        final hoy    = DateTime.now();
-        final hoyN   = DateTime(hoy.year, hoy.month, hoy.day);
-        final venc   = _vencCuota(inicio, cuotasPagadas + 1, frecuenciaPago);
-        if (DateTime(venc.year, venc.month, venc.day).isBefore(hoyN)) {
-          return 'vencido';
-        }
-      } catch (_) {}
+    if (cuotasPagadas < totalCuotas) {
+      final hoy  = DateTime.now();
+      final hoyN = DateTime(hoy.year, hoy.month, hoy.day);
+      if (fechaFin.isNotEmpty) {
+        try {
+          final fin = DateTime.parse(fechaFin);
+          if (DateTime(fin.year, fin.month, fin.day).isBefore(hoyN)) {
+            return 'expirado';
+          }
+        } catch (_) {}
+      }
+      if (fechaInicio.isNotEmpty) {
+        try {
+          final inicio = DateTime.parse(fechaInicio);
+          final venc   = _vencCuota(inicio, cuotasPagadas + 1, frecuenciaPago);
+          if (DateTime(venc.year, venc.month, venc.day).isBefore(hoyN)) {
+            return 'vencido';
+          }
+        } catch (_) {}
+      }
     }
     return estado.isEmpty ? 'al_dia' : estado;
   }
@@ -67,6 +78,7 @@ class Prestamo {
     switch (computedEstado) {
       case 'al_dia':    return 'Al día';
       case 'vencido':   return 'Vencido';
+      case 'expirado':  return 'Expirado';
       case 'cancelado': return 'Cancelado';
       default:          return computedEstado;
     }

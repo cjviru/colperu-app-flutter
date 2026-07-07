@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../ruta_model.dart';
 import '../routesList/routeslistcontroller.dart';
+import '../../../providers/rutas_provider.dart';
 
 class RouteEditController extends GetxController {
+  final _rutasProvider = RutasProvider();
   late Ruta original;
 
   final nombreCtrl      = TextEditingController();
@@ -33,9 +35,9 @@ class RouteEditController extends GetxController {
   void onInit() {
     super.onInit();
     original              = Get.arguments as Ruta;
-    nombreCtrl.text       = original.nombre;
-    zonaCtrl.text         = original.zona;
-    descripcionCtrl.text  = original.descripcion;
+    nombreCtrl.text       = original.ruta;
+    zonaCtrl.text         = original.direccion;
+    descripcionCtrl.text  = original.descripcionReferencias;
     selectedWorkers.value = List<String>.from(original.trabajadores);
     activa.value          = original.activa;
   }
@@ -87,16 +89,26 @@ class RouteEditController extends GetxController {
     }
 
     isSaving.value = true;
-    await Future.delayed(const Duration(milliseconds: 400));
-    final updated = original.copyWith(
-      nombre:       nombreCtrl.text.trim(),
-      zona:         zonaCtrl.text.trim(),
-      descripcion:  descripcionCtrl.text.trim(),
-      trabajadores: List<String>.from(selectedWorkers),
-      activa:       activa.value,
-    );
-    listCtrl.updateRuta(updated);
-    isSaving.value = false;
-    Get.back();
+    try {
+      final empleadoIds = selectedWorkers
+          .map((name) => listCtrl.workerIdByName(name))
+          .whereType<int>()
+          .toList();
+
+      final updated = await _rutasProvider.update(original.id, {
+        'ruta':                    nombreCtrl.text.trim(),
+        'direccion':               zonaCtrl.text.trim(),
+        'descripcion_referencias': descripcionCtrl.text.trim(),
+        'activa':                  activa.value,
+        'empleado_ids':            empleadoIds,
+      });
+
+      listCtrl.updateRuta(updated);
+      Get.back();
+    } catch (e) {
+      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      isSaving.value = false;
+    }
   }
 }

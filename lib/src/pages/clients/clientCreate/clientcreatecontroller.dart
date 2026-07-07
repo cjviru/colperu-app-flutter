@@ -8,7 +8,8 @@ import '../../../providers/empleados_provider.dart';
 class ClientCreateController extends GetxController {
   final _empProvider = EmpleadosProvider();
 
-  final nombreCtrl    = TextEditingController();
+  final nombresCtrl   = TextEditingController();
+  final apellidosCtrl = TextEditingController();
   final dniCtrl       = TextEditingController();
   final telefonoCtrl  = TextEditingController();
   final direccionCtrl = TextEditingController();
@@ -32,7 +33,9 @@ class ClientCreateController extends GetxController {
   Future<void> _loadEmpleados() async {
     try {
       final list = await _empProvider.getAll();
-      empleados.assignAll(list);
+      final seen = <String>{};
+      final unique = list.where((e) => seen.add(e.nombreCompleto)).toList();
+      empleados.assignAll(unique);
       if (list.isEmpty) return;
 
       final session = Get.find<SessionController>();
@@ -47,7 +50,8 @@ class ClientCreateController extends GetxController {
 
   @override
   void onClose() {
-    nombreCtrl.dispose();
+    nombresCtrl.dispose();
+    apellidosCtrl.dispose();
     dniCtrl.dispose();
     telefonoCtrl.dispose();
     direccionCtrl.dispose();
@@ -66,7 +70,8 @@ class ClientCreateController extends GetxController {
 
     final cliente = Cliente(
       id:         '',
-      nombre:     nombreCtrl.text.trim(),
+      nombres:    nombresCtrl.text.trim(),
+      apellidos:  apellidosCtrl.text.trim(),
       dni:        dniCtrl.text.trim(),
       telefono:   telefonoCtrl.text.trim(),
       direccion:  direccionCtrl.text.trim(),
@@ -76,7 +81,6 @@ class ClientCreateController extends GetxController {
 
     final clientsCtrl = Get.find<ClientsController>();
     final error       = await clientsCtrl.addClient(cliente);
-    isLoading.value   = false;
 
     if (error == null) {
       await clientsCtrl.loadClients();
@@ -91,6 +95,7 @@ class ClientCreateController extends GetxController {
         icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       );
     } else {
+      isLoading.value = false;
       Get.snackbar('Error', error, snackPosition: SnackPosition.BOTTOM);
     }
   }

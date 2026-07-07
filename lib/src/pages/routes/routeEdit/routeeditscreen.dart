@@ -28,22 +28,22 @@ class RouteEditScreen extends StatelessWidget {
               _card(r, children: [
                 _field(r,
                     controller: c.nombreCtrl,
-                    label: 'Nombre',
-                    hint: 'Ej. Ruta Norte',
+                    label: 'Ruta',
+                    hint: 'Ingrese el nombre de la ruta',
                     icon: Icons.alt_route,
                     required: true),
                 _divider(),
                 _field(r,
                     controller: c.zonaCtrl,
-                    label: 'Zona',
-                    hint: 'Ej. San Sebastián',
+                    label: 'Dirección',
+                    hint: 'Ingrese la dirección',
                     icon: Icons.location_on_outlined,
                     required: true),
                 _divider(),
                 _field(r,
                     controller: c.descripcionCtrl,
-                    label: 'Descripción',
-                    hint: 'Breve descripción (opcional)',
+                    label: 'Descripción y referencias',
+                    hint: 'Breve descripción o referencias (opcional)',
                     icon: Icons.notes_outlined),
                 _divider(),
                 _activaSwitch(r),
@@ -68,10 +68,10 @@ class RouteEditScreen extends StatelessWidget {
       backgroundColor: ColorsApp.blueNavy,
       elevation: 0,
       toolbarHeight: r.hp(7),
-      leading: IconButton(
+      leading: Obx(() => IconButton(
         icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-        onPressed: () => Get.back(),
-      ),
+        onPressed: c.isSaving.value ? null : () => Get.back(),
+      )),
       title: Text(
         'Editar ruta',
         style: TextStyle(
@@ -84,14 +84,26 @@ class RouteEditScreen extends StatelessWidget {
   }
 
   // ── Helpers de layout ──────────────────────────────────────────────────────
-  Widget _sectionLabel(Responsive r, String text) => Text(
-        text,
-        style: TextStyle(
-          fontSize: r.ip(1.4),
-          fontWeight: FontWeight.w600,
-          color: ColorsApp.textMuted,
-          letterSpacing: 0.5,
-        ),
+  Widget _sectionLabel(Responsive r, String text) => Row(
+        children: [
+          Container(
+            width: 3,
+            height: r.ip(2),
+            decoration: BoxDecoration(
+              color: ColorsApp.purpleText,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          SizedBox(width: r.wp(2)),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: r.ip(1.5),
+              fontWeight: FontWeight.w600,
+              color: ColorsApp.textDark,
+            ),
+          ),
+        ],
       );
 
   Widget _card(Responsive r, {required List<Widget> children}) => Container(

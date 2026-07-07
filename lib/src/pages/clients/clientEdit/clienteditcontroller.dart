@@ -9,7 +9,8 @@ class ClientEditController extends GetxController {
 
   late Cliente original;
 
-  final nombreCtrl    = TextEditingController();
+  final nombresCtrl   = TextEditingController();
+  final apellidosCtrl = TextEditingController();
   final dniCtrl       = TextEditingController();
   final telefonoCtrl  = TextEditingController();
   final direccionCtrl = TextEditingController();
@@ -27,8 +28,9 @@ class ClientEditController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    original           = Get.arguments as Cliente;
-    nombreCtrl.text    = original.nombre;
+    original             = Get.arguments as Cliente;
+    nombresCtrl.text   = original.nombres;
+    apellidosCtrl.text = original.apellidos;
     dniCtrl.text       = original.dni;
     telefonoCtrl.text  = original.telefono;
     direccionCtrl.text = original.direccion;
@@ -40,7 +42,9 @@ class ClientEditController extends GetxController {
   Future<void> _loadEmpleados() async {
     try {
       final list = await _empProvider.getAll();
-      empleados.assignAll(list);
+      final seen = <String>{};
+      final unique = list.where((e) => seen.add(e.nombreCompleto)).toList();
+      empleados.assignAll(unique);
       if (list.isNotEmpty &&
           !list.any((e) => e.nombreCompleto == cobrador.value)) {
         cobrador.value   = list.first.nombreCompleto;
@@ -51,7 +55,8 @@ class ClientEditController extends GetxController {
 
   @override
   void onClose() {
-    nombreCtrl.dispose();
+    nombresCtrl.dispose();
+    apellidosCtrl.dispose();
     dniCtrl.dispose();
     telefonoCtrl.dispose();
     direccionCtrl.dispose();
@@ -69,7 +74,8 @@ class ClientEditController extends GetxController {
     isLoading.value = true;
 
     final updated = original.copyWith(
-      nombre:     nombreCtrl.text.trim(),
+      nombres:    nombresCtrl.text.trim(),
+      apellidos:  apellidosCtrl.text.trim(),
       dni:        dniCtrl.text.trim(),
       telefono:   telefonoCtrl.text.trim(),
       direccion:  direccionCtrl.text.trim(),
@@ -79,7 +85,6 @@ class ClientEditController extends GetxController {
 
     final clientsCtrl = Get.find<ClientsController>();
     final error       = await clientsCtrl.updateClient(updated);
-    isLoading.value   = false;
 
     if (error == null) {
       await clientsCtrl.loadClients();
@@ -94,6 +99,7 @@ class ClientEditController extends GetxController {
         icon: const Icon(Icons.check_circle_outline, color: Colors.white),
       );
     } else {
+      isLoading.value = false;
       Get.snackbar('Error', error, snackPosition: SnackPosition.BOTTOM);
     }
   }

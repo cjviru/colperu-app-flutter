@@ -24,6 +24,7 @@ class RoutesListScreen extends StatelessWidget {
       body: Column(
         children: [
           _searchField(r),
+          _filterChips(r),
           _resultsLabel(r),
           Expanded(child: _routeList(r)),
         ],
@@ -80,7 +81,7 @@ class RoutesListScreen extends StatelessWidget {
         onChanged: c.setSearch,
         style: TextStyle(fontSize: r.ip(1.5), color: ColorsApp.textDark),
         decoration: InputDecoration(
-          hintText: 'Buscar por nombre, zona o trabajador…',
+          hintText: 'Buscar por ruta, dirección o trabajador…',
           hintStyle: TextStyle(fontSize: r.ip(1.4), color: ColorsApp.textMuted),
           prefixIcon:
               Icon(Icons.search, color: ColorsApp.textMuted, size: r.ip(2)),
@@ -89,6 +90,51 @@ class RoutesListScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // ── Chips de filtro ────────────────────────────────────────────────────────
+  Widget _filterChips(Responsive r) {
+    const filters = [
+      ('todas',    'Todas',    Color(0xFF1E3A5F)),
+      ('activa',   'Activas',  Color(0xFF16A34A)),
+      ('inactiva', 'Inactivas', Color(0xFF64748B)),
+    ];
+    return Obx(() => Padding(
+      padding: EdgeInsets.fromLTRB(r.wp(4), r.hp(1.2), r.wp(4), 0),
+      child: Row(
+        children: filters.map((f) {
+          final selected = c.filterStatus.value == f.$1;
+          return Padding(
+            padding: EdgeInsets.only(right: r.wp(2)),
+            child: GestureDetector(
+              onTap: () => c.setFilter(f.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.symmetric(
+                    horizontal: r.wp(3.5), vertical: r.hp(0.7)),
+                decoration: BoxDecoration(
+                  color: selected ? f.$3 : Colors.white,
+                  borderRadius: BorderRadius.circular(r.ip(2)),
+                  border: Border.all(
+                    color: selected
+                        ? f.$3
+                        : Colors.black.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Text(
+                  f.$2,
+                  style: TextStyle(
+                    fontSize: r.ip(1.3),
+                    fontWeight: FontWeight.w600,
+                    color: selected ? Colors.white : ColorsApp.textMuted,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    ));
   }
 
   // ── Etiqueta de resultados ─────────────────────────────────────────────────
@@ -112,6 +158,26 @@ class RoutesListScreen extends StatelessWidget {
   // ── Lista ──────────────────────────────────────────────────────────────────
   Widget _routeList(Responsive r) {
     return Obx(() {
+      if (c.isLoading.value) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (c.errorMsg.value.isNotEmpty) {
+        return Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.cloud_off_outlined, size: r.ip(5), color: ColorsApp.greyInactive),
+            SizedBox(height: r.hp(1.5)),
+            Text(c.errorMsg.value,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: r.ip(1.4), color: ColorsApp.textMuted)),
+            SizedBox(height: r.hp(1.5)),
+            TextButton.icon(
+              onPressed: c.loadRoutes,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ]),
+        );
+      }
       final list = c.filtered;
       if (list.isEmpty) return _emptyState(r);
       return ListView.separated(
@@ -126,141 +192,212 @@ class RoutesListScreen extends StatelessWidget {
   // ── Tarjeta de ruta ────────────────────────────────────────────────────────
   Widget _routeCard(Responsive r, Ruta ruta) {
     return Container(
-      padding: EdgeInsets.all(r.wp(3.5)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(r.ip(1.4)),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        borderRadius: BorderRadius.circular(r.ip(1.6)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.09),
+            blurRadius: r.ip(1.6),
+            offset: Offset(0, r.hp(0.5)),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              // Avatar
-              Container(
-                width: r.ip(5.2),
-                height: r.ip(5.2),
-                decoration: BoxDecoration(
-                  color: ColorsApp.purpleBg,
-                  borderRadius: BorderRadius.circular(r.ip(1)),
+          // ── Cabecera con gradiente ──────────────────────────────────────
+          Container(
+            padding: EdgeInsets.only(
+                top: r.hp(1.6), bottom: r.hp(1.6), left: r.wp(0), right: r.wp(4)),
+            decoration: BoxDecoration(
+              gradient: ruta.activa
+                  ? LinearGradient(
+                      colors: [
+                        const Color(0xFF16A34A),
+                        const Color(0xFF15803D),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    )
+                  : LinearGradient(
+                      colors: [
+                        const Color(0xFF64748B),
+                        const Color(0xFF475569),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+            ),
+            child: Row(
+              children: [
+                
+                SizedBox(width: r.wp(4)),
+                Expanded(
+                  child: Text(
+                    ruta.ruta,
+                    style: TextStyle(
+                      fontSize: r.ip(1.7),
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: Icon(Icons.alt_route,
-                    size: r.ip(2.6), color: ColorsApp.purpleText),
-              ),
-              SizedBox(width: r.wp(3)),
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                SizedBox(width: r.wp(2)),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: r.wp(2.5), vertical: r.hp(0.4)),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(r.ip(2)),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.5), width: 1),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(
+                      width: r.ip(0.7),
+                      height: r.ip(0.7),
+                      decoration: BoxDecoration(
+                        color: ruta.activa
+                            ? const Color(0xFF4ADE80)
+                            : Colors.white.withValues(alpha: 0.6),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: r.wp(1.2)),
                     Text(
-                      ruta.nombre,
-                      style: TextStyle(
-                        fontSize: r.ip(1.6),
-                        fontWeight: FontWeight.w700,
-                        color: ColorsApp.textDark,
-                      ),
-                    ),
-                    SizedBox(height: r.hp(0.3)),
-                    Row(children: [
-                      Icon(Icons.location_on_outlined,
-                          size: r.ip(1.4), color: ColorsApp.textMuted),
-                      SizedBox(width: r.wp(1)),
-                      Text(ruta.zona,
-                          style: TextStyle(
-                              fontSize: r.ip(1.3),
-                              color: ColorsApp.textMuted)),
-                    ]),
-                    if (ruta.descripcion.isNotEmpty) ...[
-                      SizedBox(height: r.hp(0.2)),
-                      Text(
-                        ruta.descripcion,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: r.ip(1.2),
-                            color: ColorsApp.greyInactive),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              // Derecha: estado + acciones
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: r.wp(2), vertical: r.hp(0.3)),
-                    decoration: BoxDecoration(
-                      color: ruta.activa
-                          ? ColorsApp.greenBg
-                          : ColorsApp.redBg,
-                      borderRadius: BorderRadius.circular(r.ip(0.5)),
-                    ),
-                    child: Text(
                       ruta.activa ? 'Activa' : 'Inactiva',
                       style: TextStyle(
                         fontSize: r.ip(1.1),
                         fontWeight: FontWeight.w600,
-                        color: ruta.activa
-                            ? ColorsApp.greenDark
-                            : ColorsApp.redDark,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ]),
+                ),
+              ],
+            ),
+          ),
+          // ── Cuerpo ─────────────────────────────────────────────────────
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                r.wp(4), r.hp(1.4), r.wp(4), r.hp(1.2)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Icon(Icons.location_on_outlined,
+                      size: r.ip(1.6), color: ColorsApp.purpleText),
+                  SizedBox(width: r.wp(1.5)),
+                  Expanded(
+                    child: Text(
+                      ruta.direccion,
+                      style: TextStyle(
+                          fontSize: r.ip(1.4), color: ColorsApp.textDark),
+                    ),
+                  ),
+                ]),
+                if (ruta.descripcionReferencias.isNotEmpty) ...[
+                  SizedBox(height: r.hp(0.6)),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.notes_outlined,
+                        size: r.ip(1.6), color: ColorsApp.textMuted),
+                    SizedBox(width: r.wp(1.5)),
+                    Expanded(
+                      child: Text(
+                        ruta.descripcionReferencias,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: r.ip(1.3), color: ColorsApp.textMuted),
+                      ),
+                    ),
+                  ]),
+                ],
+                SizedBox(height: r.hp(0.8)),
+                Row(children: [
+                  Icon(Icons.people_outline,
+                      size: r.ip(1.6), color: ColorsApp.textMuted),
+                  SizedBox(width: r.wp(1.5)),
+                  Text(
+                    '${ruta.trabajadores.length} cobrador${ruta.trabajadores.length == 1 ? '' : 'es'} asignado${ruta.trabajadores.length == 1 ? '' : 's'}',
+                    style: TextStyle(
+                        fontSize: r.ip(1.3), color: ColorsApp.textMuted),
+                  ),
+                ]),
+                if (ruta.trabajadores.isNotEmpty) ...[
+                  SizedBox(height: r.hp(1)),
+                  Wrap(
+                    spacing: r.wp(2),
+                    runSpacing: r.hp(0.6),
+                    children: ruta.trabajadores
+                        .map((t) => _workerChip(r, t))
+                        .toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          // ── Fila de acciones ────────────────────────────────────────────
+          const Divider(height: 0, thickness: 0.5),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () =>
+                        Get.toNamed('/rutas/editar', arguments: ruta),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.edit_outlined,
+                              size: r.ip(1.8), color: ColorsApp.blueNavy),
+                          SizedBox(width: r.wp(1.5)),
+                          Text(
+                            'Editar',
+                            style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.blueNavy,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  SizedBox(height: r.hp(0.8)),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GestureDetector(
-                        onTap: () =>
-                            Get.toNamed('/rutas/editar', arguments: ruta),
-                        child: Container(
-                          width: r.ip(3.2),
-                          height: r.ip(3.2),
-                          decoration: BoxDecoration(
-                            color: ColorsApp.blueBg,
-                            borderRadius: BorderRadius.circular(r.ip(0.6)),
+                ),
+                VerticalDivider(width: 0, thickness: 0.5),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _confirmDelete(ruta),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: r.hp(1.4)),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.delete_outline,
+                              size: r.ip(1.8), color: ColorsApp.redDark),
+                          SizedBox(width: r.wp(1.5)),
+                          Text(
+                            'Eliminar',
+                            style: TextStyle(
+                              fontSize: r.ip(1.4),
+                              fontWeight: FontWeight.w600,
+                              color: ColorsApp.redDark,
+                            ),
                           ),
-                          child: Icon(Icons.edit_outlined,
-                              size: r.ip(1.6), color: ColorsApp.blueNavy),
-                        ),
+                        ],
                       ),
-                      SizedBox(width: r.wp(1.5)),
-                      GestureDetector(
-                        onTap: () => _confirmDelete(ruta),
-                        child: Container(
-                          width: r.ip(3.2),
-                          height: r.ip(3.2),
-                          decoration: BoxDecoration(
-                            color: ColorsApp.redBg,
-                            borderRadius: BorderRadius.circular(r.ip(0.6)),
-                          ),
-                          child: Icon(Icons.delete_outline,
-                              size: r.ip(1.6), color: ColorsApp.redDark),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ],
-              ),
-            ],
-          ),
-          if (ruta.trabajadores.isNotEmpty) ...[
-            SizedBox(height: r.hp(1.2)),
-            const Divider(height: 0, thickness: 0.5),
-            SizedBox(height: r.hp(1)),
-            Wrap(
-              spacing: r.wp(2),
-              runSpacing: r.hp(0.6),
-              children: ruta.trabajadores
-                  .map((t) => _workerChip(r, t))
-                  .toList(),
+                ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -329,7 +466,7 @@ class RoutesListScreen extends StatelessWidget {
                 child: Icon(Icons.alt_route, size: r.ip(1.8), color: ColorsApp.purpleText),
               ),
               SizedBox(width: r.wp(2)),
-              Text(ruta.nombre,
+              Text(ruta.ruta,
                   style: TextStyle(
                       fontSize: r.ip(1.5),
                       fontWeight: FontWeight.w600,
@@ -378,7 +515,7 @@ class RoutesListScreen extends StatelessWidget {
                         Get.back();
                         Get.snackbar(
                           'Eliminada',
-                          '${ruta.nombre} fue eliminada',
+                          '${ruta.ruta} fue eliminada',
                           snackPosition: SnackPosition.BOTTOM,
                           backgroundColor: ColorsApp.redDark,
                           colorText: Colors.white,
@@ -415,19 +552,31 @@ class RoutesListScreen extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.alt_route,
-              size: r.ip(6), color: ColorsApp.greyInactive),
-          SizedBox(height: r.hp(2)),
-          Text('Sin rutas',
+          Container(
+            width: r.ip(11),
+            height: r.ip(11),
+            decoration: BoxDecoration(
+              color: ColorsApp.purpleBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.alt_route,
+                size: r.ip(5.5), color: ColorsApp.purpleText),
+          ),
+          SizedBox(height: r.hp(2.5)),
+          Text('Sin rutas registradas',
               style: TextStyle(
-                  fontSize: r.ip(1.8),
-                  fontWeight: FontWeight.w600,
-                  color: ColorsApp.textMuted)),
+                  fontSize: r.ip(1.9),
+                  fontWeight: FontWeight.w700,
+                  color: ColorsApp.textDark)),
           SizedBox(height: r.hp(0.8)),
-          Text('Crea una nueva ruta con el botón +',
-              textAlign: TextAlign.center,
-              style:
-                  TextStyle(fontSize: r.ip(1.4), color: ColorsApp.textMuted)),
+          Text(
+            'Toca el botón + para crear\ntu primera ruta',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: r.ip(1.4),
+                color: ColorsApp.textMuted,
+                height: 1.5),
+          ),
         ],
       ),
     );

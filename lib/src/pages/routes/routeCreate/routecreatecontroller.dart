@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../ruta_model.dart';
 import '../routesList/routeslistcontroller.dart';
+import '../../../providers/rutas_provider.dart';
 
 class RouteCreateController extends GetxController {
+  final _rutasProvider = RutasProvider();
+
   final nombreCtrl      = TextEditingController();
   final zonaCtrl        = TextEditingController();
   final descripcionCtrl = TextEditingController();
@@ -71,17 +73,26 @@ class RouteCreateController extends GetxController {
     }
 
     isSaving.value = true;
-    await Future.delayed(const Duration(milliseconds: 400));
-    final ruta = Ruta(
-      id:           listCtrl.nextId(),
-      nombre:       nombreCtrl.text.trim(),
-      zona:         zonaCtrl.text.trim(),
-      descripcion:  descripcionCtrl.text.trim(),
-      trabajadores: List<String>.from(selectedWorkers),
-      activa:       activa.value,
-    );
-    listCtrl.addRuta(ruta);
-    isSaving.value = false;
-    Get.back();
+    try {
+      final empleadoIds = selectedWorkers
+          .map((name) => listCtrl.workerIdByName(name))
+          .whereType<int>()
+          .toList();
+
+      final nuevaRuta = await _rutasProvider.create({
+        'ruta':                    nombreCtrl.text.trim(),
+        'direccion':               zonaCtrl.text.trim(),
+        'descripcion_referencias': descripcionCtrl.text.trim(),
+        'activa':                  activa.value,
+        'empleado_ids':            empleadoIds,
+      });
+
+      listCtrl.addRuta(nuevaRuta);
+      Get.back();
+    } catch (e) {
+      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      isSaving.value = false;
+    }
   }
 }

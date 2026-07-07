@@ -5,28 +5,34 @@ import '../../providers/clientes_provider.dart';
 
 class Cliente {
   final String id;
-  final String nombre;
+  final String nombres;
+  final String apellidos;
   final String dni;
   final String telefono;
   final String direccion;
   final int empleadoId;
-  final String cobrador;       // nombre completo del empleado
-  final String totalPrestado;  // string de display, vacío si no viene del API
-  final String cuotaMensual;   // string de display, vacío si no viene del API
-  final String estado;         // 'Al día' | 'Vencido' | 'Parcial'
+  final String cobrador;
+  final String totalPrestado;
+  final String cuotaMensual;
+  final String estado;
+  final int prestamosCount;
 
   const Cliente({
     required this.id,
-    required this.nombre,
+    required this.nombres,
+    required this.apellidos,
     required this.dni,
     required this.telefono,
     required this.direccion,
     this.empleadoId = 0,
     required this.cobrador,
-    this.totalPrestado = '',
-    this.cuotaMensual  = '',
-    this.estado        = '',
+    this.totalPrestado  = '',
+    this.cuotaMensual   = '',
+    this.estado         = '',
+    this.prestamosCount = 0,
   });
+
+  String get nombre => '$nombres $apellidos'.trim();
 
   String get initials {
     final parts = nombre.trim().split(' ').where((p) => p.isNotEmpty).toList();
@@ -38,6 +44,7 @@ class Cliente {
 
   String get estadoLabel {
     switch (estado) {
+      case 'expirado': return 'Expirado';
       case 'moroso':   return 'Moroso';
       case 'solvente': return 'Solvente';
       case 'al_dia':   return 'Al día';
@@ -52,18 +59,21 @@ class Cliente {
         : '';
     return Cliente(
       id:         json['id'].toString(),
-      nombre:     json['nombre']    ?? '',
+      nombres:    json['nombres']   ?? '',
+      apellidos:  json['apellidos'] ?? '',
       dni:        json['dni']       ?? '',
       telefono:   json['telefono']  ?? '',
       direccion:  json['direccion'] ?? '',
-      empleadoId: (json['empleado_id'] as num?)?.toInt() ?? 0,
-      cobrador:   cobrador,
-      estado:     json['estado']    ?? '',
+      empleadoId:      (json['empleado_id'] as num?)?.toInt() ?? 0,
+      cobrador:        cobrador,
+      estado:          json['estado']    ?? '',
+      prestamosCount:  (json['prestamos'] as List?)?.length ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'nombre':      nombre,
+    'nombres':     nombres,
+    'apellidos':   apellidos,
     'dni':         dni,
     'telefono':    telefono,
     'direccion':   direccion,
@@ -71,7 +81,8 @@ class Cliente {
   };
 
   Cliente copyWith({
-    String? nombre,
+    String? nombres,
+    String? apellidos,
     String? dni,
     String? telefono,
     String? direccion,
@@ -80,18 +91,21 @@ class Cliente {
     String? totalPrestado,
     String? cuotaMensual,
     String? estado,
+    int?    prestamosCount,
   }) {
     return Cliente(
-      id:            id,
-      nombre:        nombre        ?? this.nombre,
-      dni:           dni           ?? this.dni,
-      telefono:      telefono      ?? this.telefono,
-      direccion:     direccion     ?? this.direccion,
-      empleadoId:    empleadoId    ?? this.empleadoId,
-      cobrador:      cobrador      ?? this.cobrador,
-      totalPrestado: totalPrestado ?? this.totalPrestado,
-      cuotaMensual:  cuotaMensual  ?? this.cuotaMensual,
-      estado:        estado        ?? this.estado,
+      id:             id,
+      nombres:        nombres        ?? this.nombres,
+      apellidos:      apellidos      ?? this.apellidos,
+      dni:            dni            ?? this.dni,
+      telefono:       telefono       ?? this.telefono,
+      direccion:      direccion      ?? this.direccion,
+      empleadoId:     empleadoId     ?? this.empleadoId,
+      cobrador:       cobrador       ?? this.cobrador,
+      totalPrestado:  totalPrestado  ?? this.totalPrestado,
+      cuotaMensual:   cuotaMensual   ?? this.cuotaMensual,
+      estado:         estado         ?? this.estado,
+      prestamosCount: prestamosCount ?? this.prestamosCount,
     );
   }
 }

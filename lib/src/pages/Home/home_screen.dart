@@ -93,31 +93,40 @@ class HomeScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(r.ip(1)),
                     child: Image.asset(
-                      'assets/img/logo.jpeg',
-                      width: r.wp(22),
-                      height: r.ip(7),
+                      'assets/img/logoSF.png',
+                      width: r.wp(40),
+                      height: r.ip(10),
                       fit: BoxFit.contain,
                     ),
                   ),
-                  Text(
-                    'COLPERU',
-                    style: TextStyle(
-                      fontSize: r.ip(1.9),
-                      fontWeight: FontWeight.w800,
-                      color: ColorsApp.blueNavy,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
+                  
                   SizedBox(height: r.hp(0.4)),
                   Obx(() {
                     final session = Get.find<SessionController>();
-                    return Text(
-                      session.isAdmin ? 'Administrador' : 'Cobrador',
-                      style: TextStyle(
-                        fontSize: r.ip(1.2),
-                        color: ColorsApp.textMuted,
-                      ),
-                      textAlign: TextAlign.center,
+                    return Column(
+                      children: [
+                        Text(
+                          session.isAdmin ? 'Administrador' : 'Cobrador',
+                          style: TextStyle(
+                            fontSize: r.ip(2),
+                            color: ColorsApp.textMuted,
+                            fontFamily: 'TitilliumWeb',
+                            fontWeight: FontWeight.w700,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: r.hp(0.3)),
+                        Text(
+                          session.nombre,
+                          style: TextStyle(
+                            fontSize: r.ip(1.5),
+                            color: ColorsApp.textDark,
+                            fontFamily: 'TitilliumWeb',
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     );
                   }),
                 ],
@@ -271,6 +280,8 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _heroHeader(r),
+              SizedBox(height: r.hp(1.8)),
               _kpiGrid(r),
               SizedBox(height: r.hp(1.8)),
               _cobrosTable(r),
@@ -282,6 +293,48 @@ class HomeScreen extends StatelessWidget {
         ),
       );
     });
+  }
+
+  // ── Hero header ───────────────────────────────────────────────────────────
+  Widget _heroHeader(Responsive r) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(r.wp(5), r.hp(1.5), r.wp(5), r.hp(1.5)),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1565C0), Color(0xFF1976D2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(r.ip(1.8)),
+      ),
+      child: Obx(() {
+        final session = Get.find<SessionController>();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Bienvenido,',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.75),
+                fontSize: r.ip(1.5),
+                fontFamily: 'TitilliumWeb',
+              ),
+            ),
+            SizedBox(height: r.hp(0.3)),
+            Text(
+              session.nombre,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: r.ip(2.6),
+                fontWeight: FontWeight.w700,
+                fontFamily: 'TitilliumWeb',
+              ),
+            ),
+          ],
+        );
+      }),
+    );
   }
 
   // ── KPIs ──────────────────────────────────────────────────────────────────
@@ -297,34 +350,40 @@ class HomeScreen extends StatelessWidget {
         _kpiCard(r,
           label: 'Total prestado',
           value: c.totalPrestado.value,
-          badge: 'cartera activa',
+          badge: 'Cartera Activa',
           badgeBg: ColorsApp.greenBg,   badgeColor: ColorsApp.greenDark,
           iconBg: ColorsApp.blueBg,     iconColor: ColorsApp.blueNavyLight,
           icon: Icons.attach_money,
-        ),
-        _kpiCard(r,
-          label: 'Clientes morosos',
-          value: c.clientesMorosos.value,
-          badge: 'con préstamos vencidos',
-          badgeBg: ColorsApp.redBg,     badgeColor: ColorsApp.redDark,
-          iconBg: ColorsApp.redBg,      iconColor: ColorsApp.redDark,
-          icon: Icons.person_off_outlined,
-        ),
-        _kpiCard(r,
-          label: 'Préstamos vencidos',
-          value: c.vencidos.value,
-          badge: 'requieren atención',
-          badgeBg: ColorsApp.redBg,     badgeColor: ColorsApp.redDark,
-          iconBg: ColorsApp.redBg,      iconColor: ColorsApp.redDark,
-          icon: Icons.warning_amber_outlined,
+          iconAsset: 'assets/img/iconos/sol-peruano.png',
+          iconTint: ColorsApp.greenDark,
         ),
         _kpiCard(r,
           label: 'Total clientes',
           value: c.totalClientes.value,
-          badge: 'clientes registrados',
+          badge: 'Clientes Registrados',
           badgeBg: ColorsApp.purpleBg,  badgeColor: ColorsApp.purpleText,
           iconBg: ColorsApp.purpleBg,   iconColor: ColorsApp.purpleText,
           icon: Icons.people_outline,
+          iconAsset: 'assets/img/iconos/totalclientes.png',
+          iconTint: ColorsApp.purpleText,
+        ),
+        _kpiCard(r,
+          label: 'Préstamos vencidos',
+          value: c.vencidos.value,
+          badge: 'Plazo Vencido',
+          badgeBg: ColorsApp.orangeBg,  badgeColor: ColorsApp.orange,
+          iconBg: ColorsApp.orangeBg,   iconColor: ColorsApp.orange,
+          icon: Icons.warning_amber_outlined,
+          iconAsset: 'assets/img/iconos/vencidos.png',
+        ),
+        _kpiCard(r,
+          label: 'Clientes con cuotas vencidas',
+          value: c.clientesMorosos.value,
+          badge: 'Al menos 1 cuota vencida',
+          badgeBg: ColorsApp.redBg,     badgeColor: ColorsApp.redDark,
+          iconBg: ColorsApp.redBg,      iconColor: ColorsApp.redDark,
+          icon: Icons.person_off_outlined,
+          iconAsset: 'assets/img/iconos/morosos.png',
         ),
       ],
     ));
@@ -340,53 +399,75 @@ class HomeScreen extends StatelessWidget {
     required Color iconBg,
     required Color iconColor,
     required IconData icon,
+    String? iconAsset,
+    Color? iconTint,
   }) {
     return Container(
-      padding: EdgeInsets.all(r.wp(3.5)),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: badgeColor,
         borderRadius: BorderRadius.circular(r.ip(1.4)),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(label,
-                    style: TextStyle(
-                        fontSize: r.ip(1.2),
-                        color: ColorsApp.textMuted)),
-              ),
-              Container(
-                width: r.ip(3.2),
-                height: r.ip(3.2),
-                decoration: BoxDecoration(
-                    color: iconBg,
-                    borderRadius: BorderRadius.circular(r.ip(0.7))),
-                child: Icon(icon, size: r.ip(1.7), color: iconColor),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Text(value,
-              style: TextStyle(
-                  fontSize: r.ip(2),
-                  fontWeight: FontWeight.w600,
-                  color: ColorsApp.textDark)),
-          SizedBox(height: r.hp(0.5)),
-          Container(
-            padding: EdgeInsets.symmetric(
-                horizontal: r.wp(1.5), vertical: r.hp(0.3)),
-            decoration: BoxDecoration(
-                color: badgeBg,
-                borderRadius: BorderRadius.circular(r.ip(0.5))),
-            child: Text(badge,
-                style: TextStyle(fontSize: r.ip(1.1), color: badgeColor)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.09),
+            blurRadius: r.ip(1.8),
+            offset: Offset(0, r.hp(0.6)),
           ),
         ],
+      ),
+      child: Container(
+        margin: EdgeInsets.only(left: r.wp(1.2)),
+        padding: EdgeInsets.all(r.wp(3.5)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topRight: Radius.circular(r.ip(1.4)),
+            bottomRight: Radius.circular(r.ip(1.4)),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: r.ip(1.2),
+                          color: ColorsApp.textMuted)),
+                ),
+                Container(
+                  width: r.ip(3.2),
+                  height: r.ip(3.2),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(r.ip(0.7))),
+                  child: iconAsset != null
+                      ? Image.asset(iconAsset, width: r.ip(2), height: r.ip(2),
+                          color: iconTint, colorBlendMode: iconTint != null ? BlendMode.srcIn : null)
+                      : Icon(icon, size: r.ip(1.7), color: iconColor),
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(value,
+                style: TextStyle(
+                    fontSize: r.ip(2),
+                    fontWeight: FontWeight.w600,
+                    color: ColorsApp.textDark)),
+            SizedBox(height: r.hp(0.5)),
+            Container(
+              padding: EdgeInsets.symmetric(
+                  horizontal: r.wp(1.5), vertical: r.hp(0.3)),
+              decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(r.ip(0.5))),
+              child: Text(badge,
+                  style: TextStyle(fontSize: r.ip(1.1), color: badgeColor)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -407,9 +488,22 @@ class HomeScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Últimos préstamos',
-                  style: TextStyle(
-                      fontSize: r.ip(1.6), fontWeight: FontWeight.w600)),
+              Row(
+                children: [
+                  Container(
+                    width: 3,
+                    height: r.ip(2),
+                    decoration: BoxDecoration(
+                      color: ColorsApp.blueNavy,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  SizedBox(width: r.wp(2)),
+                  Text('Últimos préstamos',
+                      style: TextStyle(
+                          fontSize: r.ip(1.6), fontWeight: FontWeight.w600)),
+                ],
+              ),
               GestureDetector(
                 onTap: () => Get.toNamed('/clientes'),
                 child: Container(
@@ -509,9 +603,22 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Personal activo:',
-              style: TextStyle(
-                  fontSize: r.ip(1.6), fontWeight: FontWeight.w600)),
+          Row(
+            children: [
+              Container(
+                width: 3,
+                height: r.ip(2),
+                decoration: BoxDecoration(
+                  color: ColorsApp.blueNavy,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              SizedBox(width: r.wp(2)),
+              Text('Personal activo:',
+                  style: TextStyle(
+                      fontSize: r.ip(1.6), fontWeight: FontWeight.w600)),
+            ],
+          ),
           SizedBox(height: r.hp(1.8)),
           Obx(() => Column(
             children: c.personalActivo
